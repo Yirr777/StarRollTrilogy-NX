@@ -1,1 +1,0 @@
-- **Daisy and Waluigi cheer and sulk as themselves in the Mario Party 1 and 2 minigames.** They used to borrow Peach's and Luigi's win and lose poses. Now they have their own from Mario Party 3. Asked for by Kevan33 ([#638](https://github.com/n64hub/mario-party-trinity-recomp/issues/638)).

@@ -1,1 +1,0 @@
-- **"Some Mini-Games Off" stands on the grey ALL star itself,** in two lines just above its "ALL". It is off-white with a dark outline, and the light specks round its letters are gone. Asked for by clintosfan ([#603](https://github.com/n64hub/mario-party-trinity-recomp/issues/603)).

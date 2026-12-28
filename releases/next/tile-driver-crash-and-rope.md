@@ -1,1 +1,0 @@
-- **Tile Driver no longer can crash halfway through.** After a few minigames in one sitting the game could stop with a crash report in the middle of it. Its rope also runs on without a step on the right in a wide window.
