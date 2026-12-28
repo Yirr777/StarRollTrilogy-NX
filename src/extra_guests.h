@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-// Party Extras' characters (Toad, Baby Bowser and Game Guy, MP3's src/game/extra_characters.h) for MP1 and MP2: their
+// Party Extras' characters (Toad, Baby Bowser and Belltop, MP3's src/game/extra_characters.h) for MP1 and MP2: their
 // bodies and faces from MP3's ROM, and the movements either game has for Mario made over for them. combined.cpp puts the
 // files after each game's ROM as it is loaded (extra_dirs, mp1_extra_dirs). Everything here is a file's data, decoded.
 namespace extra_guests {
@@ -42,7 +42,7 @@ namespace extra_guests {
     Bytes moving_model(Game game, const Bytes& standing, const Bytes& moving, int look);
 
     // model(), with a movement of its own to stand in, as every character's in either game has: a scene that asks for no
-    // movement plays that one. Game Guy's in MP3 has none, so his is the one Mario's model (`mario`) has, made over.
+    // movement plays that one. Belltop's in MP3 has none, so his is the one Mario's model (`mario`) has, made over.
     Bytes standing_model(Game game, const Bytes& mario, int look, const std::string& head, const std::string& body,
         const std::string& face);
 
