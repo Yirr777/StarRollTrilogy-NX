@@ -1126,15 +1126,15 @@ namespace {
     constexpr int EXTRA = 8, WHO = EXTRA + extra_guests::LOOKS;
     // Their names as MP1's and MP2's tables have room for (7 letters), and in full.
     const char* const mp3_names[WHO] = { "MARIO", "LUIGI", "PEACH", "YOSHI", "WARIO", "DK", "WALUIGI", "DAISY",
-        "TOAD", "TOAD", "BABY B", "BABY B", "BABY B", "GAMEGUY" };
+        "TOAD", "TOAD", "BABY B", "BABY B", "BABY B", "BELLTOP" };
     const char* const full_names[WHO] = { "MARIO", "LUIGI", "PEACH", "YOSHI", "WARIO", "DK", "WALUIGI", "DAISY",
-        "TOAD", "BATTLE T", "BABY BOWSER", "BABY BOWSER", "BABY BOWSER", "GAME GUY" };
+        "TOAD", "BATTLE T", "BABY BOWSER", "BABY BOWSER", "BABY BOWSER", "BELLTOP" };
     // The one its name picture says: in full where that is about as wide as WALUIGI, a corner's room.
     const char* picture_name(int who) { return strlen(full_names[who]) > 8 ? mp3_names[who] : full_names[who]; }
-    // A name with a small letter after each word's first; GAMEGUY is two words.
+    // A name with a small letter after each word's first.
     std::string mixed_case(std::string name) {
         for (size_t i = 1; i < name.size(); i++) {
-            if (name[i - 1] != ' ' && !(i == 4 && name == "GameGUY")) {
+            if (name[i - 1] != ' ') {
                 name[i] = (char)std::tolower((unsigned char)name[i]);
             }
         }
@@ -1274,7 +1274,7 @@ namespace {
         struct Letter { char letter; int from, x0, x1; };
         const Letter letters[] = { { 'W', 4, 0, 12 }, { 'A', 0, 12, 24 }, { 'L', 1, 0, 12 }, { 'U', 1, 12, 24 },
             { 'G', 1, 36, 48 }, { 'I', 1, 48, 60 }, { 'Y', 3, 0, 12 }, { 'S', 3, 24, 36 }, { 'D', 5, 0, 10 },
-            { 'M', 0, 0, 12 }, { 'R', 0, 24, 36 }, { 'O', 0, 48, 60 }, { 'E', 2, 12, 24 } };
+            { 'M', 0, 0, 12 }, { 'R', 0, 24, 36 }, { 'O', 0, 48, 60 }, { 'P', 2, 0, 12 }, { 'E', 2, 12, 24 } };
         constexpr int cell = mp2::NAME_CELL, h = mp2::NAME_CELL, space = 8;
         const int width = cell * (int)strlen(name) - (cell - space) * (int)std::count(name, name + strlen(name), ' ');
         std::vector<uint8_t> pixels(width * h);
@@ -5787,7 +5787,7 @@ namespace {
         }
 
         // Sneak 'n' Snore's barrels have who is under each on the front, black in a red line on the staves, as a stencil:
-        // Luigi's is his cap, its badge the wood. Theirs, by body: Toad, Baby Bowser and Game Guy's hat ('#' black, '.' the
+        // Luigi's is his cap, its badge the wood. Theirs, by body: Toad, Baby Bowser and Belltop's hat ('#' black, '.' the
         // wood within).
         constexpr int STENCIL_W = 24, STENCIL_H = 20;
         constexpr const char* STENCILS[extra_guests::BODIES][STENCIL_H] = {
@@ -5892,7 +5892,7 @@ namespace {
             return true;
         }
 
-        // Where a head of theirs goes, for each body (extra_guests::body_of: Toad's, Baby Bowser's, Game Guy's): how big,
+        // Where a head of theirs goes, for each body (extra_guests::body_of: Toad's, Baby Bowser's, Belltop's): how big,
         // of the size it has on them, and how far from where Luigi's is.
         struct Fit { float size, x, y, z; };
 
@@ -9709,7 +9709,7 @@ namespace {
                 using namespace face_lift;
                 const uint32_t pointer = WIDE_TABLE + 4 * (uint32_t)stand_in;
                 const std::string wide = full_width(character >= EXTRA ? wide_name(character) : mp3_names[character]);
-                // Party Extras' GAMEGUY after Daisy's; their others are short enough for the stand-in's own string.
+                // Party Extras' BELLTOP after Daisy's; their others are short enough for the stand-in's own string.
                 uint32_t slot = character == 6 ? ROOM : character == 7 ? ROOM + SLOT : ROOM + ROOM_SIZE - SLOT;
                 uint32_t end = ROOM + ROOM_SIZE;
                 if (character >= EXTRA && wide.size() <= OWN_SIZE && mp1_rom != nullptr && pointer + 4 <= mp1_rom_size) {
@@ -12175,7 +12175,6 @@ extern "C" void __wrap_mp_survey_goto(uint8_t* rdram, gpr* overlay, gpr* event, 
     }
 
     // Back with its outcome, as MP3's own minigame of the kind leaves it, and on to what follows that one.
-    int totals[4] = { 1, 1, 1, 1 }; // the coins its results add, of a kind that has those results
     for (int i = 0; i < 4; i++) {
         const gpr player = mp3::PLAYERS + i * mp3::PLAYER_SIZE;
         const Player& p = minigame.players[i];
@@ -12198,27 +12197,14 @@ extern "C" void __wrap_mp_survey_goto(uint8_t* rdram, gpr* overlay, gpr* event, 
             MEM_H(mp3::BONUS_COIN, player) = i == minigame.winner ? mp3::DUEL_WIN : 0;
             break;
         default:
-            // Its results add them to their coins.
+            // Its results add them to their coins, a loss taken off (mp3-patches/minigame_results.c).
             MEM_H(mp3::GAME_COIN, player) = (int16_t)p.won;
             MEM_H(mp3::BONUS_COIN, player) = (int16_t)p.bonus;
-            totals[i] = p.won + p.bonus;
             break;
         }
         fprintf(stderr, "[combined] MP3's player %d: %d coins, gameCoin %d, bonusCoin %d\n", i + 1,
             (int16_t)MEM_H(mp3::COIN, player), (int16_t)MEM_H(mp3::GAME_COIN, player),
             (int16_t)MEM_H(mp3::BONUS_COIN, player));
-    }
-    if (*std::max_element(totals, totals + 4) <= 0) {
-        // With nobody's coins to count up, MP3's results (4E6DC0.c's func_80105CE8_mgresultboard, case 4) go past the
-        // step that adds them, so where everybody lost (MP1's Running of the Bulb, 5 coins each) nobody paid. The loss
-        // is taken here instead, off the coins and the Minigame Star's count, which the results add to at their start.
-        for (int i = 0; i < 4; i++) {
-            const gpr player = mp3::PLAYERS + i * mp3::PLAYER_SIZE;
-            MEM_H(mp3::COIN, player) = (int16_t)std::max((int16_t)MEM_H(mp3::COIN, player) + totals[i], 0);
-            MEM_H(mp3::GAME_PRIZE, player) = (int16_t)((int16_t)MEM_H(mp3::GAME_PRIZE, player) + totals[i]);
-            MEM_H(mp3::GAME_COIN, player) = 0;
-            MEM_H(mp3::BONUS_COIN, player) = 0;
-        }
     }
     switch (kind) {
     case Kind::Battle:

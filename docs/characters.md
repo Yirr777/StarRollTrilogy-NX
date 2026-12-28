@@ -320,9 +320,10 @@ MP1's lines play at MP1's own volumes (mp1_voices), and need none.
 
 ### Party Extras' characters
 
-Toad, Baby Bowser and Game Guy play in the slot of an MP3 character nobody picked (Mario's, Luigi's, Waluigi's or
+Toad, Baby Bowser and Belltop play in the slot of an MP3 character nobody picked (Mario's, Luigi's, Waluigi's or
 Wario's), and said that one's lines in all three games (#635). MP3 has clips of them for other things: Toad's four
-calls (0x298 to 0x29B), one of Baby Bowser's (0x2A0) and one of Game Guy's (0x2A1). Its `mp3_extra::voice`
+calls (0x298 to 0x29B), one of Baby Bowser's (0x2A0) and none of Belltop, the bell that starts the duels,
+who says Game Guy's laugh (0x2A1). Its `mp3_extra::voice`
 (lib/mario-party-3-recomp's src/game/extra_characters.cpp) says which stands for each of MP3's ten lines, and at what
 pitch: with one clip, a loss is it lower and a hurt it higher. MP3 asks it as each sound effect starts, so MP3's
 boards, minigames and results have theirs with nothing here.
@@ -330,7 +331,7 @@ boards, minigames and results have theirs with nothing here.
 MP2's and MP1's minigames and scenes: guest_voices and mp1_voices take those clips from MP3 beside Waluigi's and
 Daisy's (`says`: who, and MP3's line, to MP3's sound and its pitch), and `dress` points a player's lines at its extra
 character's, in its own slot as in a stand-in's. The sounds of its body stay those of who it plays as. MP2's bank has
-the same recordings of Toad and Baby Bowser (0x11E to 0x121, 0x145), but none of Game Guy.
+the same recordings of Toad and Baby Bowser (0x11E to 0x121, 0x145), but not that laugh.
 
 MP1's and MP2's boards: their events play a player's voice from MP2's or MP1's sounds (mp3-patches/boards.c,
 `guest_voice` and `mp1_cry`), which MP3 doesn't ask about, so an extra character has MP3's line there, as Waluigi and
@@ -342,14 +343,14 @@ own. `src/extra_guests.cpp` makes what the two games need from MP3's ROM as the 
 - A body: MP3's own model of theirs, its head's and body's meshes and its face's texture renamed to what MP2 or MP1
   looks a part up by, and its textures' names marked with the look, as a game keeps one texture of each name and Baby
   Bowser's three colours share theirs. Toad's two looks share a body, as Baby Bowser's three do: `BODIES`.
-  A model has a movement of its own, to stand in where a scene asks for none (MP2's ending); Game Guy's has none in MP3,
+  A model has a movement of its own, to stand in where a scene asks for none (MP2's ending); Belltop's has none in MP3,
   so his is Mario's, made over.
 - Movements: MP3 has only its own for them, so each of Mario's in MP2 and in MP1 is made over for the body
   (`mp3_extra`'s retarget, lib/mario-party-3-recomp's src/game/retarget.cpp), the way MP3's Party Extras makes MP3's.
 - A dir for each look in each slot it can have (`extra_dirs`, `mp1_guest_dirs::extra_dirs`), as Waluigi's and Daisy's.
   Where MP1 gives a movement a length by the slot (above all Chance Time, below), theirs is retimed to it first.
 - The pictures: heads, status boxes, Chance Time's icons and the signs with a player's face are MP3's of them, in each game's sizes
-  and colours. Names are TOAD, BABY B and GAMEGUY where a game has room for so many letters, drawn or written.
+  and colours. Names are TOAD, BABY B and BELLTOP where a game has room for so many letters, drawn or written.
 
 An extra that plays as Mario, Luigi or Wario sits in that one's own slot, and one that plays as Waluigi in a stand-in's:
 that slot is first dressed as Waluigi, then as the extra, and undressed the other way round. So whatever has no file of
@@ -373,7 +374,7 @@ What is only in a character's colours or shape is the extra's own too, by one re
   A pin and a shell are made from each slot's own file, where the minigame looks its parts up by the slot's
   names.
 - The colours (`SHADES`): Toad white with red, the other Toad turquoise with orange, the Baby Bowsers their shell's
-  green, red or blue with orange, Game Guy yellow with crimson. Sneak 'n' Snore's barrels have a stencil of each body
+  green, red or blue with orange, Belltop yellow with crimson. Sneak 'n' Snore's barrels have a stencil of each body
   (`STENCILS`: a mushroom, a horned head, a hat with a 7), as MP2's have its characters' marks.
 
 MP1 and MP2 keep one texture of each name, so what is painted is renamed with the look's number.
@@ -582,7 +583,7 @@ by 4 spaces before or after a copy of it, as MP2's names are moved (`mp1-patches
 func_8007A0FC) has them side by side, WALUIGI 12 units from a name of 5 letters, but no one sees it: only what Trinity
 doesn't play makes it (minigame 0x08, which is unused, Bombsketball, 0x2A, and the Mini-Game House, 0x6B).
 
-A board's opening (overlay 0x62) names each player in their order from the message bank ("2nd is GameGuy."), in a box 8
+A board's opening (overlay 0x62) names each player in their order from the message bank ("2nd is Belltop."), in a box 8
 letters wide (its call at ROM 0x2A4958), enough for a name of 5: the arrow at the box's right side covered the end of a
 7-letter one. `CreateTextWindow` (0x8004D930, `mp1-patches/names.c`) makes that box a letter wider for each letter the
 longest name has over 5.
