@@ -5,7 +5,7 @@
 // three players by character, each on a line of its own: the first centred at x 80, the second at 160, the third at 240.
 // Every name but DK's has 5 letters; WALUIGI has 7, so as the first or the third it reached a letter nearer the side.
 //
-// And the boxes of a board's opening that name the players in their order ("2nd is GameGuy."), wide enough for them.
+// And the boxes of a board's opening that name the players in their order ("2nd is Belltop."), wide enough for them.
 #include "patches.h"
 
 typedef struct {
@@ -183,7 +183,7 @@ static s32 letters_over(void) {
 }
 
 // Makes a text box of so many letters and lines. MP1's own, but the opening's with a name in it is as much wider as the
-// longest name is longer: the arrow at its right side covered the end of "GameGuy.".
+// longest name is longer: the arrow at its right side covered the end of "Belltop.".
 RECOMP_PATCH s32 CreateTextWindow(s32 x, s32 y, s32 letters, s32 lines) {
     s32 window;
 
