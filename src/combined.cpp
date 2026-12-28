@@ -1126,15 +1126,15 @@ namespace {
     constexpr int EXTRA = 8, WHO = EXTRA + extra_guests::LOOKS;
     // Their names as MP1's and MP2's tables have room for (7 letters), and in full.
     const char* const mp3_names[WHO] = { "MARIO", "LUIGI", "PEACH", "YOSHI", "WARIO", "DK", "WALUIGI", "DAISY",
-        "TOAD", "TOAD", "BABY B", "BABY B", "BABY B", "GAMEGUY" };
+        "TOAD", "TOAD", "BABY B", "BABY B", "BABY B", "BELLTOP" };
     const char* const full_names[WHO] = { "MARIO", "LUIGI", "PEACH", "YOSHI", "WARIO", "DK", "WALUIGI", "DAISY",
-        "TOAD", "BATTLE T", "BABY BOWSER", "BABY BOWSER", "BABY BOWSER", "GAME GUY" };
+        "TOAD", "BATTLE T", "BABY BOWSER", "BABY BOWSER", "BABY BOWSER", "BELLTOP" };
     // The one its name picture says: in full where that is about as wide as WALUIGI, a corner's room.
     const char* picture_name(int who) { return strlen(full_names[who]) > 8 ? mp3_names[who] : full_names[who]; }
-    // A name with a small letter after each word's first; GAMEGUY is two words.
+    // A name with a small letter after each word's first.
     std::string mixed_case(std::string name) {
         for (size_t i = 1; i < name.size(); i++) {
-            if (name[i - 1] != ' ' && !(i == 4 && name == "GameGUY")) {
+            if (name[i - 1] != ' ') {
                 name[i] = (char)std::tolower((unsigned char)name[i]);
             }
         }
@@ -1274,7 +1274,7 @@ namespace {
         struct Letter { char letter; int from, x0, x1; };
         const Letter letters[] = { { 'W', 4, 0, 12 }, { 'A', 0, 12, 24 }, { 'L', 1, 0, 12 }, { 'U', 1, 12, 24 },
             { 'G', 1, 36, 48 }, { 'I', 1, 48, 60 }, { 'Y', 3, 0, 12 }, { 'S', 3, 24, 36 }, { 'D', 5, 0, 10 },
-            { 'M', 0, 0, 12 }, { 'R', 0, 24, 36 }, { 'O', 0, 48, 60 }, { 'E', 2, 12, 24 } };
+            { 'M', 0, 0, 12 }, { 'R', 0, 24, 36 }, { 'O', 0, 48, 60 }, { 'P', 2, 0, 12 }, { 'E', 2, 12, 24 } };
         constexpr int cell = mp2::NAME_CELL, h = mp2::NAME_CELL, space = 8;
         const int width = cell * (int)strlen(name) - (cell - space) * (int)std::count(name, name + strlen(name), ' ');
         std::vector<uint8_t> pixels(width * h);
@@ -5787,7 +5787,7 @@ namespace {
         }
 
         // Sneak 'n' Snore's barrels have who is under each on the front, black in a red line on the staves, as a stencil:
-        // Luigi's is his cap, its badge the wood. Theirs, by body: Toad, Baby Bowser and Game Guy's hat ('#' black, '.' the
+        // Luigi's is his cap, its badge the wood. Theirs, by body: Toad, Baby Bowser and Belltop's hat ('#' black, '.' the
         // wood within).
         constexpr int STENCIL_W = 24, STENCIL_H = 20;
         constexpr const char* STENCILS[extra_guests::BODIES][STENCIL_H] = {
@@ -5892,7 +5892,7 @@ namespace {
             return true;
         }
 
-        // Where a head of theirs goes, for each body (extra_guests::body_of: Toad's, Baby Bowser's, Game Guy's): how big,
+        // Where a head of theirs goes, for each body (extra_guests::body_of: Toad's, Baby Bowser's, Belltop's): how big,
         // of the size it has on them, and how far from where Luigi's is.
         struct Fit { float size, x, y, z; };
 
@@ -9709,7 +9709,7 @@ namespace {
                 using namespace face_lift;
                 const uint32_t pointer = WIDE_TABLE + 4 * (uint32_t)stand_in;
                 const std::string wide = full_width(character >= EXTRA ? wide_name(character) : mp3_names[character]);
-                // Party Extras' GAMEGUY after Daisy's; their others are short enough for the stand-in's own string.
+                // Party Extras' BELLTOP after Daisy's; their others are short enough for the stand-in's own string.
                 uint32_t slot = character == 6 ? ROOM : character == 7 ? ROOM + SLOT : ROOM + ROOM_SIZE - SLOT;
                 uint32_t end = ROOM + ROOM_SIZE;
                 if (character >= EXTRA && wide.size() <= OWN_SIZE && mp1_rom != nullptr && pointer + 4 <= mp1_rom_size) {
