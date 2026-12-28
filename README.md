@@ -116,6 +116,7 @@ Spaces there, off at first too, makes three or four of its spaces MP2's and MP3'
   minigames as themselves, with their own models, faces, names and voices.
 - Toad, Baby Bowser and Belltop can play too, once Party Extras is on (General tab; off by default, from the next
   start): a party's character select has a third row with them, made from your own Mario Party 3.
+  Each is marked Experimental there until it is well tested.
   They look and sound like themselves in all three games. A few things made for one character in MP1's and MP2's
   minigames (a car, a doll, a bowling pin) are still those of the character whose place each takes. Not in online play.
 - Daisy and Waluigi can be played in MP3's Story Mode too, where Luigi, Peach and Wario take the parts they leave open.
