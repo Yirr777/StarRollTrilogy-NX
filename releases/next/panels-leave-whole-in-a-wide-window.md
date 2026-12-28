@@ -1,0 +1,1 @@
+- **The four players' panels leave whole before a minigame.** In a window wider than 16:9, on Mario Party 2's and Mario Party 3's boards, they were cut off mid-picture for a moment as they flew out after VS, at the edges of the old 4:3 screen. Now each one goes out past the window's side in one piece.
