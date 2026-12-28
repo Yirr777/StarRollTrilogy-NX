@@ -40,6 +40,7 @@ group.
 20. MP1's unused Bombsketball stays out.
 51. Every minigame, MP3's own and the guests', ends in a fade to black and fades into what follows (its results), not MP3's stripes: one look after every minigame, and no Tumble from the board's wipe after a guest's. An MP3 minigame's other wipes out are fades too.
 53. A computer player's Item roulette leaves out MP1's Bumper Ball Maze 1-3, which MP1 wrote no computer play for (the only MP1 minigame without it): a computer there stood at the start until time ran out.
+106. MP3's results screen shows the coins a minigame took as it shows those it gave: a player who lost has a red -05 where a winner has a blue +10, and it is counted off their coins (#658). MP3's own minigames never take any here, so its screen had no look for it. Red, as the boards show coins lost; in the winners' blue only the short stroke before the number told the two apart. A player who has fewer coins than the minigame takes sees what they had. (`mp3-patches/minigame_results.c`)
 
 ## Boards
 
