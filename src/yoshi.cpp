@@ -1,6 +1,6 @@
 // Yoshi in another colour, bought at the coin bank (docs/decisions.md, 89). Every file the three games read from their
-// ROMs is unpacked by one function of theirs, and their patches (mp1-patches/yoshi.c and its fellows) hand each to
-// combined_yoshi_file once it is: what is Yoshi's in it is recoloured where it lies, before the game has seen it. So a
+// ROMs is unpacked by one function of theirs, and their patches (mp1-patches/character_colours.c and its fellows) hand each to
+// combined_character_file once it is: what is Yoshi's in it is recoloured where it lies, before the game has seen it. So a
 // colour is on his models, his icons and portraits, in every scene and with any costume of MP2's, and no scene has to
 // know. A board outfit (src/costumes.cpp's combined_outfit) has a colour of its own for him and is left as it is.
 //
@@ -14,9 +14,6 @@
 #include <string_view>
 #include <vector>
 
-#include "recomp.h"
-
-#include "bank.h"
 #include "recolour.h"
 #include "yoshi.h"
 #include "yoshi_files.h"
@@ -298,32 +295,4 @@ bool combined_yoshi_recolour(std::span<uint8_t> file, int colour) {
         return model(file, to, known);
     }
     return u32(file, 0) == 0x20 && picture(file, to);
-}
-
-// combined_yoshi_file(file, size): a file a game has just unpacked, in its RDRAM.
-extern "C" void combined_yoshi_file(uint8_t* rdram, recomp_context* ctx) {
-    const int colour = combined_bank::yoshi();
-    const uint32_t at = (uint32_t)ctx->r4 & 0x1FFFFFFF, size = (uint32_t)ctx->r5;
-    constexpr uint32_t RDRAM = 0x800000;
-    if (colour < 0 || at >= RDRAM || size < 0x20 || size > RDRAM - at) {
-        return;
-    }
-    const auto byte = [&](uint32_t i) -> uint8_t& { return rdram[(at + i) ^ 3]; };
-    const uint32_t kind = (uint32_t)byte(0) << 24 | byte(1) << 16 | byte(2) << 8 | byte(3);
-    if (kind != 0x464F524D && kind != 0x20) { // "FORM", a picture
-        return;
-    }
-    std::vector<uint8_t> file(size);
-    for (uint32_t i = 0; i < size; i++) {
-        file[i] = byte(i);
-    }
-    const std::vector<uint8_t> was = file;
-    if (!combined_yoshi_recolour(file, colour)) {
-        return;
-    }
-    for (uint32_t i = 0; i < size; i++) {
-        if (file[i] != was[i]) {
-            byte(i) = file[i];
-        }
-    }
 }

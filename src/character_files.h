@@ -5,9 +5,9 @@
 // of their contents once unpacked: a file two games share is here once, and one of another release's isn't known and
 // stays as it is.
 namespace character_files {
-    // ON_DISC: before a disc of a plain colour, which stays. THING: a thing in their colour. FACE_ONLY: a texture of a
+    // ON_DISC: before a disc of a plain colour, which stays. FACE_ONLY: a texture of a
     // face, without a stitch of clothes.
-    enum Kind : uint8_t { PORTRAIT, ON_DISC, THING, FACE_ONLY };
+    enum Kind : uint8_t { PORTRAIT, ON_DISC, FACE_ONLY };
 
     // `who`: 0 Mario, 1 Luigi, 2 Peach, 4 Wario, 5 Donkey Kong, 6 Waluigi, 7 Daisy. Above row `nose` is the cap, below row
     // `chin` the body; between them, `face_left` to `face_right` is the face, whose lips and tongue keep their colour, and
@@ -17,11 +17,6 @@ namespace character_files {
     };
     // In order of size.
     constexpr Picture PICTURES[] = {
-        { 0x000B6, 0x18E19D43, 2, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 35/1E
-        { 0x000B6, 0xFCB1AFE0, 1, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 35/1D
-        { 0x000B8, 0x3139A899, 5, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 35/21
-        { 0x000B8, 0x976AF546, 4, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 35/20
-        { 0x000B8, 0xFBD32B38, 0, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 35/1C
         { 0x000CA, 0x9FBFB1B7, 5, PORTRAIT, 8, 10, 0, 16, 0, 0, 0, 0 }, // MP2 29/12
         { 0x000CA, 0xB1BA3A9A, 0, PORTRAIT, 10, 15, 4, 16, 0, 0, 0, 0 }, // MP2 29/0D
         { 0x000CA, 0xC229F256, 5, PORTRAIT, 8, 10, 0, 16, 0, 0, 0, 0 }, // MP1 43/14, MP2 26/0C, MP2 2A/10
@@ -68,22 +63,7 @@ namespace character_files {
         { 0x00210, 0xB7653E78, 4, PORTRAIT, 14, 17, 3, 15, 0, 0, 0, 0 }, // MP1 0A/110, MP2 0A/B9, MP3 13/259
         { 0x0022A, 0xDBD77224, 1, PORTRAIT, 10, 15, 4, 11, 0, 0, 0, 0 }, // MP1 3A/1C
         { 0x00232, 0xC961E737, 2, PORTRAIT, 12, 16, 6, 11, 0, 0, 0, 0 }, // MP1 3A/1D
-        { 0x00238, 0x58533B12, 1, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 35/17
-        { 0x00238, 0xC77BE49A, 2, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 35/18
-        { 0x0023A, 0x2ADAEAB6, 4, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 35/1A
         { 0x0023A, 0x926C875C, 5, PORTRAIT, 8, 10, 0, 16, 0, 0, 0, 0 }, // MP1 3A/20
-        { 0x0023A, 0xDB7EA290, 0, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 35/16
-        { 0x0023A, 0xDF759253, 5, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 35/1B
-        { 0x00244, 0x0CC18E3B, 5, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 35/15
-        { 0x00244, 0x43197B55, 0, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 35/10
-        { 0x00244, 0x5A9992EF, 4, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 35/14
-        { 0x00244, 0x8BECC029, 1, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 35/11
-        { 0x00246, 0xEEAFEE11, 2, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 35/12
-        { 0x00248, 0x53822F94, 5, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 19/12
-        { 0x0024A, 0x16FEF560, 1, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 19/0E
-        { 0x0024A, 0x38C44D98, 0, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 19/0D
-        { 0x0024A, 0x48962F72, 2, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 19/0F
-        { 0x0024C, 0x62D9FD41, 4, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 19/11
         { 0x00259, 0xF5CF50B7, 5, PORTRAIT, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP1 0B/19
         { 0x00264, 0x0B7F92DE, 0, PORTRAIT, 9, 16, 3, 12, 0, 0, 0, 0 }, // MP1 3A/1B
         { 0x00287, 0xFE37B487, 5, FACE_ONLY, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP1 05/A1
@@ -142,11 +122,6 @@ namespace character_files {
         { 0x007F2, 0x761456B4, 1, PORTRAIT, 27, 34, 6, 26, 0, 0, 0, 0 }, // MP3 15/05
         { 0x0080E, 0x51A13BCB, 4, PORTRAIT, 21, 32, 6, 33, 0, 0, 0, 0 }, // MP3 15/08
         { 0x00846, 0xB6D70694, 5, FACE_ONLY, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 06/E0, MP3 06/A5
-        { 0x0084A, 0x13D94934, 2, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 1A/08
-        { 0x0084A, 0x1B11AD9C, 5, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 1A/0B
-        { 0x0084A, 0x20DB6791, 1, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 1A/07
-        { 0x0084A, 0x5C46E4C9, 4, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 1A/0A
-        { 0x0084A, 0xC059BA21, 0, THING, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP2 1A/06
         { 0x00854, 0xEA190C04, 2, FACE_ONLY, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP1 06/A2
         { 0x00860, 0x1938576F, 5, FACE_ONLY, 0, 0, 0, 0, 0, 0, 0, 0 }, // MP1 05/A2
         { 0x0087C, 0x05A2A4F6, 0, PORTRAIT, 19, 25, 0, 112, 0, 0, 0, 0 }, // MP2 0A/166
@@ -653,16 +628,6 @@ namespace character_files {
         { 6, 48, 48, 2, 0x4A497465, 2, PORTRAIT, 30, 38, 14, 29 }, // MP1 08/0E
         { 6, 48, 48, 4, 0x7EA04498, 4, PORTRAIT, 40, 45, 19, 39 }, // MP1 08/0E
         { 6, 48, 48, 5, 0x83FE70E9, 5, PORTRAIT, 18, 26, 14, 40 }, // MP1 08/0E
-        { 7, 32, 32, 0, 0xDCE60D5B, 0, THING, 0, 0, 0, 0 }, // MP1 13/04
-        { 7, 32, 32, 1, 0xDF1203C4, 1, THING, 0, 0, 0, 0 }, // MP1 13/04
-        { 7, 32, 32, 2, 0xA16F464D, 2, THING, 0, 0, 0, 0 }, // MP1 13/04
-        { 7, 32, 32, 4, 0x05E636DB, 4, THING, 0, 0, 0, 0 }, // MP1 13/04
-        { 7, 32, 32, 5, 0x44D3483F, 5, THING, 0, 0, 0, 0 }, // MP1 13/04
-        { 7, 32, 32, 0, 0xD43C1144, 0, THING, 0, 0, 0, 0 }, // MP2 44/02
-        { 7, 32, 32, 1, 0xB67C16BE, 1, THING, 0, 0, 0, 0 }, // MP2 44/02
-        { 7, 32, 32, 2, 0x52B03C93, 2, THING, 0, 0, 0, 0 }, // MP2 44/02
-        { 7, 32, 32, 4, 0xD52A9FDB, 4, THING, 0, 0, 0, 0 }, // MP2 44/02
-        { 7, 32, 32, 5, 0xFEBB9B81, 5, THING, 0, 0, 0, 0 }, // MP2 44/02
         { 24, 32, 32, 0, 0x31489F30, 0, PORTRAIT, 18, 27, 5, 27 }, // MP3 18/08
         { 24, 32, 32, 1, 0x15744CA9, 0, PORTRAIT, 18, 27, 6, 26 }, // MP3 18/08
         { 24, 32, 32, 2, 0x63C0C57B, 0, PORTRAIT, 18, 24, 8, 27 }, // MP3 18/08

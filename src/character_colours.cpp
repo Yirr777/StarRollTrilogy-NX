@@ -1,5 +1,5 @@
 // The other seven characters in the colours the coin bank sells (docs/decisions.md, 107), as src/yoshi.cpp does Yoshi:
-// every file the three games unpack is handed to combined_character_file by their patches (mp1-patches/yoshi.c and its
+// every file the three games unpack is handed to combined_character_file by their patches (mp1-patches/character_colours.c and its
 // fellows), and what is a character's in it is recoloured where it lies, before the game has seen it. Only colours
 // change, never a size, a name or an attribute.
 //
@@ -11,6 +11,7 @@
 // Models are known by their textures' names, pictures by their contents (character_files.h, for the US releases).
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -39,7 +40,6 @@ namespace {
 
     constexpr uint32_t OWN = 0xFFFFFFFF; // the piece as it is
     using Look = std::array<uint32_t, PIECES>;
-    constexpr Look NONE = { OWN, OWN, OWN, OWN, OWN };
     constexpr Look LOOKS[8][COMBINED_CHARACTER_COLOURS] = {
         { // Mario: cap, shirt, overalls. The cap's M stays red.
             { 0xF8F8F8, 0xF8F8F8, 0xE81010, OWN, OWN },     // Fire
@@ -94,10 +94,10 @@ namespace {
     };
 
     // Where a band counts: a texture's texels by the mesh they are on (a lady's arms and hands apart, for her gloves), a
-    // face's texture, a model's plain colours, a picture's cap, body and face, a thing of theirs (a car, a ball).
+    // face's texture, a model's plain colours, a picture's cap, body and face.
     enum Place : uint16_t {
         HEAD = 1, BODY = 2, HANDS = 4, FACE = 8, HEAD_PLAIN = 16, BODY_PLAIN = 32, HEAD_PICTURE = 64, BODY_PICTURE = 128,
-        THING = 256, FACE_PICTURE = 512,
+        FACE_PICTURE = 256,
         HEADS = HEAD | HEAD_PLAIN | HEAD_PICTURE, BODIES = BODY | HANDS | BODY_PLAIN | BODY_PICTURE,
     };
     // A piece of a character by its colours: the hues `from` to `to` (below 0 for a span over red) of at least this
@@ -110,44 +110,44 @@ namespace {
     [[maybe_unused]] constexpr Band NO_BAND = { -1, 0, 0, 0, 0, 0, 0, 0 };
     constexpr Bands WEARS[8] = {
         { { // Mario
-            { CAP, -20, 14, 0.5f, 0, 1, 0xFF0000, HEADS | THING },
+            { CAP, -20, 14, 0.5f, 0, 1, 0xFF0000, HEADS },
             { SHIRT, -34, 14, 0.5f, 0, 1, 0xFF0000, BODIES },
             { OVERALLS, 222, 262, 0.5f, 0, 1, 0x0000FD, BODIES },
             NO_BAND, NO_BAND, NO_BAND } },
         { { // Luigi
-            { CAP, 92, 156, 0.4f, 0, 1, 0x008E00, HEADS | THING },
+            { CAP, 92, 156, 0.4f, 0, 1, 0x008E00, HEADS },
             { SHIRT, 92, 160, 0.4f, 0, 1, 0x008E00, BODIES },
             { OVERALLS, 215, 262, 0.5f, 0, 1, 0x0000FD, BODIES },
             { SHOES, 15, 42, 0.7f, 0, 0.5f, 0x3F1F00, BODY | BODY_PLAIN | BODY_PICTURE },
             NO_BAND, NO_BAND } },
         { { // Peach
-            { DRESS, 290, 322, 0.2f, 0, 1, 0xFF79DD, BODIES | THING },
-            { TRIM, 324, 350, 0.4f, 0, 1, 0xFF0083, BODIES },
+            { DRESS, 290, 325, 0.2f, 0, 1, 0xFF79DD, BODIES },
+            { TRIM, 329, 350, 0.4f, 0, 1, 0xFF0083, BODIES },
             { BROOCH, 215, 252, 0.5f, 0, 1, 0x0705DD, BODY | BODY_PLAIN | BODY_PICTURE },
             { CROWN, 50, 66, 0.4f, 0, 1, 0xFDFF56, HEAD },
             { HAIR, 42, 66, 0.5f, 0, 1, 0xE5E500, HEAD_PLAIN | FACE | HEAD_PICTURE | FACE_PICTURE | BODY_PICTURE },
             NO_BAND } },
         {},
         { { // Wario
-            { CAP, 36, 54, 0.75f, 0, 1, 0xFDBF00, HEADS | THING },
+            { CAP, 36, 54, 0.75f, 0, 1, 0xFDBF00, HEADS },
             { SHIRT, 36, 54, 0.75f, 0, 1, 0xFDBF00, BODIES },
             { OVERALLS, 262, 300, 0.5f, 0, 1, 0x7C00BC, BODIES },
             { EMBLEM, 198, 226, 0.8f, 0, 1, 0x0080FD, HEAD | HEAD_PICTURE },
             NO_BAND, NO_BAND } },
         { { // Donkey Kong
-            { FUR, 8, 25, 0.72f, 0, 1, 0x902F00, HEADS | BODIES | FACE | FACE_PICTURE | THING },
+            { FUR, 8, 25, 0.72f, 0, 1, 0x902F00, HEADS | BODIES | FACE | FACE_PICTURE },
             { TIE, -10, 6, 0.8f, 0, 1, 0xE60000, BODIES },
             { LETTERS, 46, 66, 0.8f, 0.7f, 1, 0xFDFF00, BODY | BODY_PICTURE },
             NO_BAND, NO_BAND, NO_BAND } },
         { { // Waluigi
-            { CAP, 246, 285, 0.5f, 0.16f, 1, 0x340080, HEADS | THING },
+            { CAP, 246, 285, 0.5f, 0.16f, 1, 0x340080, HEADS },
             { SHIRT, 246, 285, 0.5f, 0.16f, 1, 0x340080, BODIES },
             { OVERALLS, 0, 0, WHITE_OR_BLACK, 0, 0.2f, 0x000000, BODY },
             { SHOES, 4, 22, 0.85f, 0.5f, 1, 0xE63300, BODY | BODY_PLAIN },
             { EMBLEM, 50, 66, 0.8f, 0.5f, 1, 0xFDFF00, HEAD | HEAD_PICTURE },
             NO_BAND } },
         { { // Daisy
-            { DRESS, 40, 58, 0.25f, 0, 1, 0xEFCA11, BODIES | THING },
+            { DRESS, 40, 58, 0.25f, 0, 1, 0xEFCA11, BODIES },
             { TRIM, 0, 0, WHITE_OR_BLACK, 0.6f, 1, 0xFDFDFD, BODY },
             { BROOCH, 162, 188, 0.5f, 0, 1, 0x1ABFAF, BODY | BODY_PLAIN | BODY_PICTURE },
             { HAIR, 12, 34, 0.68f, 0, 1, 0xE37B25, HEAD_PLAIN | HEAD_PICTURE | FACE_PICTURE | BODY_PICTURE },
@@ -271,8 +271,14 @@ namespace {
         return letter;
     }
 
-    // Whose a model's texture is, by its name, and whether it is a thing of theirs or their face.
-    struct Owner { int who = NOBODY; bool thing = false, face = false; };
+    // Whose a model's texture is, by its name, and whether it is their face. The things they ride and throw stay as they
+    // are: each one's is of the colour that one is known by.
+    struct Owner {
+        int who = NOBODY;
+        bool face = false;
+        bool ring = false; // their face in a bubble, whose ring isn't theirs
+        bool skirt = false; // Peach's at a middle distance, dark with light scallops, where her dress is light with dark ones
+    };
     Owner owner_of(std::string_view name) {
         if (name.ends_with("_DEF")) {
             name.remove_suffix(4);
@@ -281,39 +287,33 @@ namespace {
         // c<number><level>_<texture>, as MP2's and MP3's players' models have them, and their pictures on a card (b).
         if (name.size() > 5 && name[0] == 'c' && (name[4] == 'l' || name[4] == 'm' || name[4] == 'n' || name[4] == 'b')) {
             static constexpr struct { std::string_view number; int who; } numbers[] = { { "000", MARIO }, { "001", LUIGI },
-                { "002", PEACH }, { "004", WARIO }, { "005", DK }, { "300", WALUIGI }, { "301", DAISY } };
+                { "002", PEACH }, { "004", WARIO }, { "005", DK }, { "300", WALUIGI }, { "301", DAISY }, { "080", MARIO }, { "081", LUIGI }, { "082", PEACH }, { "084", WARIO }, { "085", DK } };
             for (const auto& n : numbers) {
                 if (name.substr(1, 3) == n.number) {
-                    return { n.who, false, name.substr(5) == "_0" && name[4] != 'b' };
+                    return { n.who, name.substr(5) == "_0" && name[4] != 'b', false, name.starts_with("c002m_1") };
                 }
             }
             return {};
         }
         // MP1's players', and what the minigames have of them by name.
-        static constexpr struct { std::string_view name; int who; bool whole = false, thing = false, face = false; } known[] = {
-            { "ma_l_3", MARIO, false, false, true }, { "ma_l_", MARIO }, { "ma", MARIO, true }, { "mario_kao2", MARIO },
+        static constexpr struct { std::string_view name; int who; bool whole = false, face = false; } known[] = {
+            { "ma_l_3", MARIO, false, true }, { "ma_l_", MARIO }, { "ma", MARIO, true }, { "mario_kao2", MARIO },
             { "mario_kao", MARIO }, { "ma_pin", MARIO }, { "001_fu", LUIGI }, { "luigi_kao", LUIGI }, { "luigi_capLOD", LUIGI },
-            { "luigi_lod", LUIGI, false, false, true }, { "lu", LUIGI, true }, { "lu_face1", LUIGI }, { "lu_pin", LUIGI },
-            { "pe_lod1", PEACH, false, false, true }, { "pe_lod", PEACH }, { "peach_", PEACH }, { "wario_", WARIO },
-            { "c005tex_new", DK }, { "donky", DK }, { "donlod_", DK },
-            { "car_T01M", MARIO, false, true }, { "car_T01L", LUIGI, false, true }, { "car_T01P", PEACH, false, true },
-            { "car_T01_", WARIO, false, true }, { "car_T01D", DK, false, true }, { "car_m", MARIO, true, true },
-            { "car_l", LUIGI, true, true }, { "car_p", PEACH, true, true }, { "car_w", WARIO, true, true },
-            { "car_d", DK, true, true }, { "143m2_shell", MARIO, false, true }, { "143l2_shell", LUIGI, false, true },
-            { "143p2_shell", PEACH, false, true }, { "143w2_shell", WARIO, false, true }, { "143d2_shell", DK, false, true },
-            { "m235_boat001", MARIO, false, true }, { "m235_boat002", LUIGI, false, true }, { "m235_boat003", PEACH, false, true },
-            { "m235_boat005", WARIO, false, true }, { "m235_boat006", DK, false, true }, { "m235_boat007", WALUIGI, false, true },
-            { "m235_boat008", DAISY, false, true }, { "waru", WALUIGI, true }, { "waruigi", WALUIGI }, { "waruiji", WALUIGI },
-            { "donkie", DK }, { "donkey", DK, true }, { "164_car_luiji", LUIGI, false, true }, { "111_ruige", LUIGI },
+            { "luigi_lod", LUIGI, false, true }, { "lu", LUIGI, true }, { "lu_face1", LUIGI }, { "lu_pin", LUIGI },
+            { "pe_lod1", PEACH, false, true }, { "pe_lod", PEACH }, { "peach_", PEACH }, { "wario_", WARIO },
+            { "c005tex_new", DK }, { "donky", DK }, { "donlod_", DK }, { "ng00", MARIO }, { "ng01", LUIGI }, { "ng02", WARIO },
+            { "ng03", PEACH }, { "ng05", DK }, { "waruigi", WALUIGI }, { "waruiji", WALUIGI }, { "donkie", DK },
+            { "donkey", DK, true }, { "ruigi", LUIGI, true }, { "111_mario", MARIO }, { "111_ruige", LUIGI },
+            { "111_peach", PEACH }, { "111_wario", WARIO }, { "111_donky", DK },
         };
         for (const auto& k : known) {
             if (k.whole ? name == k.name : starts(k.name)) {
-                return { k.who, k.thing, k.face };
+                return { k.who, k.face, k.name.starts_with("111_") };
             }
         }
         // Pictures of them in a minigame or on a board, <what>_<name> or <name><number>.
-        for (std::string_view what : { "111_", "m223_", "ic_", "kao_", "n_", "w1_", "w2_", "w3_", "w4_", "w5_", "w2ku_", "w3ku_",
-                 "w5ku_", "kuppa_", "164_car_", "car_tex_", "baln_tex_", "" }) {
+        for (std::string_view what : { "ic_", "kao_", "n_", "w1_", "w2_", "w3_", "w4_", "w5_", "w2ku_", "w3ku_",
+                 "w5ku_", "kuppa_", "" }) {
             if (!starts(what)) {
                 continue;
             }
@@ -326,7 +326,7 @@ namespace {
                 if (rest.starts_with(n.name) && (rest.size() == n.name.size() || rest[n.name.size()] == '_'
                         || rest[n.name.size()] == '.' || (rest[n.name.size()] >= '0' && rest[n.name.size()] <= '9'))
                     && (!what.empty() || rest.size() == n.name.size() || rest[n.name.size()] != '_')) {
-                    return { n.who, what.find("car") != what.npos || what == "baln_tex_", false };
+                    return { n.who };
                 }
             }
             if (!what.empty()) {
@@ -348,8 +348,15 @@ namespace {
             ? HANDS : BODY;
     }
 
+    // Whether a mesh is a part of a character: not of a suit or a thing they are in, which has their head on.
+    bool body_part(std::string_view name) {
+        return !name.starts_with("pengin") && std::ranges::any_of(std::to_array<std::string_view>({ "asi", "sune", "ude", "-te", "karada",
+            "atama", "atanma", "head", "bmerge", "cone", "cyl", "octa", "skirt", "cube1", "cube11" }),
+            [&](std::string_view part) { return name.find(part) != name.npos; });
+    }
+
     struct Chunk { uint32_t tag; std::span<uint8_t> data; };
-    constexpr uint32_t STRG = 0x53545247, BMP1 = 0x424D5031, PAL1 = 0x50414C31, COL1 = 0x434F4C31, MAT1 = 0x4D415431,
+    constexpr uint32_t STRG = 0x53545247, BMP1 = 0x424D5031, PAL1 = 0x50414C31, COL1 = 0x434F4C31, MAT1 = 0x4D415431, MODE = 0x4D4F4445,
         ATR1 = 0x41545231, FAC1 = 0x46414331, OBJ1 = 0x4F424A31;
 
     float f32(std::span<const uint8_t> d, size_t at) {
@@ -359,83 +366,199 @@ namespace {
         return std::isfinite(f) ? f : 0;
     }
 
-    // Which places' meshes a model's textures are on, texel by texel, and its plain colours.
+    // A model's meshes and their faces.
     struct Texture {
         uint16_t id; size_t w, h; std::span<uint8_t> pixels; int bits; uint16_t palette; Owner owner;
-        std::vector<uint8_t> on;
+        std::vector<uint8_t> on; // the places' meshes it is on, texel by texel
     };
-    void find_places(const std::vector<Chunk>& chunks, const std::vector<std::string_view>& names, bool lady,
-        std::vector<Texture>& textures, std::vector<uint8_t>& plain) {
-        std::span<const uint8_t> objects, faces, attributes, materials;
-        for (const Chunk& c : chunks) {
-            (c.tag == OBJ1 ? objects : c.tag == FAC1 ? faces : c.tag == ATR1 ? attributes : c.tag == MAT1 ? materials
-                : objects) = c.tag == OBJ1 || c.tag == FAC1 || c.tag == ATR1 || c.tag == MAT1 ? std::span<const uint8_t>(c.data)
-                : objects;
-        }
-        // Where each face starts.
-        std::vector<size_t> at;
-        for (size_t p = 7; at.size() < u16(faces, 0) && p + 2 <= faces.size();) {
-            at.push_back(p);
-            p += 2 + 12 * (faces[p + 1] == 0x35 ? 4 : 3) + 4;
-        }
-        struct Mesh { std::string_view name; size_t first, count; };
-        std::vector<Mesh> meshes;
-        bool atama = false;
-        for (size_t i = 0, p = 5; i < u16(objects, 0) && p + 9 <= objects.size(); i++, p += 2 + objects[p]) {
-            if (objects[p + 1] == 0x3A && u16(objects, p + 2) < names.size()) {
-                meshes.push_back({ names[u16(objects, p + 2)], u16(objects, p + 5), u16(objects, p + 7) });
-                atama = atama || meshes.back().name.find("atama") != std::string_view::npos;
+    struct Meshes {
+        struct Face { uint8_t place; size_t at; int corners; bool body; };
+        std::vector<Face> all;
+        std::span<uint8_t> faces;
+        std::span<const uint8_t> attributes, materials;
+        bool flipped = false; // an older kind of model, whose textures lie bottom up
+
+        Meshes(const std::vector<Chunk>& chunks, const std::vector<std::string_view>& names, bool lady) {
+            std::span<const uint8_t> objects;
+            for (const Chunk& c : chunks) {
+                if (c.tag == OBJ1) { objects = c.data; }
+                else if (c.tag == FAC1) { faces = c.data; }
+                else if (c.tag == ATR1) { attributes = c.data; }
+                else if (c.tag == MAT1) { materials = c.data; }
+                else if (c.tag == MODE) { flipped = u16(c.data, 2) == 0x1F4; }
+            }
+            std::vector<size_t> at; // where each face starts
+            for (size_t p = 7; at.size() < u16(faces, 0) && p + 2 <= faces.size();) {
+                const size_t size = 2 + 12 * (faces[p + 1] == 0x35 ? 4 : 3) + 4;
+                if (p + size > faces.size()) {
+                    break;
+                }
+                at.push_back(p);
+                p += size;
+            }
+            struct Mesh { std::string_view name; size_t first, count; };
+            std::vector<Mesh> meshes;
+            bool atama = false;
+            for (size_t i = 0, p = 5; i < u16(objects, 0) && p + 9 <= objects.size(); i++, p += 2 + objects[p]) {
+                if (objects[p + 1] == 0x3A && u16(objects, p + 2) < names.size()) {
+                    meshes.push_back({ names[u16(objects, p + 2)], u16(objects, p + 5), u16(objects, p + 7) });
+                    atama = atama || meshes.back().name.find("atama") != std::string_view::npos;
+                }
+            }
+            for (const Mesh& m : meshes) {
+                for (size_t f = m.first; f < m.first + m.count && f < at.size(); f++) {
+                    all.push_back({ mesh_place(m.name, lady, atama), at[f], faces[at[f] + 1] == 0x35 ? 4 : 3, body_part(m.name) });
+                }
             }
         }
-        for (const Mesh& m : meshes) {
-            const uint8_t place = mesh_place(m.name, lady, atama);
-            for (size_t f = m.first; f < m.first + m.count && f < at.size(); f++) {
-                const int corners = faces[at[f] + 1] == 0x35 ? 4 : 3;
-                const size_t end = at[f] + 2 + 12 * corners;
-                const uint16_t material = u16(faces, end), attribute = u16(faces, end + 2);
-                const auto texture = attribute == 0xFFFF ? textures.end() : std::find_if(textures.begin(), textures.end(),
-                    [&](const Texture& t) { return 2 + 13 * (size_t)attribute + 12 <= attributes.size()
-                        && t.id == u16(attributes, 2 + 13 * (size_t)attribute + 10); });
-                if (texture == textures.end()) {
-                    if (attribute == 0xFFFF && 2 + 12 * (size_t)material + 4 <= materials.size()) {
-                        for (int k = 0; k < 2; k++) { // its ambient colour and its diffuse one
-                            const uint16_t colour = u16(materials, 2 + 12 * (size_t)material + 2 * k);
-                            if (colour < plain.size()) {
-                                plain[colour] |= place;
-                            }
-                        }
-                    }
+        size_t material_at(const Face& f) const { return f.at + 2 + 12 * f.corners; }
+        uint16_t attribute(const Face& f) const { return u16(faces, material_at(f) + 2); }
+        // The texture an attribute has, 0xFFFF for none.
+        uint16_t texture(uint16_t attribute) const {
+            const size_t at = 2 + 13 * (size_t)attribute + 10;
+            return attribute == 0xFFFF || at + 2 > attributes.size() ? 0xFFFF : u16(attributes, at);
+        }
+        // Each texel of `t` that `f`, a face of it, shows, and `edge` of it around.
+        void texels(const Face& f, const Texture& t, float edge, auto&& each) const {
+            const float w = (float)t.w, h = (float)t.h;
+            const int tw = (int)t.w, th = (int)t.h;
+            float x[4], y[4];
+            for (int k = 0; k < f.corners; k++) {
+                x[k] = f32(faces, f.at + 2 + 12 * k + 4) * w;
+                y[k] = f32(faces, f.at + 2 + 12 * k + 8) * h;
+                y[k] = flipped ? h - y[k] : y[k];
+            }
+            for (int n = 0; n < f.corners - 2; n++) {
+                const float x0 = x[0], y0 = y[0], x1 = x[n + 1], y1 = y[n + 1], x2 = x[n + 2], y2 = y[n + 2];
+                const float area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+                const float left = std::min({ x0, x1, x2 }), right = std::max({ x0, x1, x2 }), top = std::min({ y0, y1, y2 }),
+                    bottom = std::max({ y0, y1, y2 });
+                if (right - left > 400 || bottom - top > 400 || std::abs(left) > 1e6f || std::abs(top) > 1e6f) {
                     continue;
                 }
-                const float w = (float)texture->w, h = (float)texture->h;
-                float x[4], y[4];
-                for (int k = 0; k < corners; k++) {
-                    x[k] = f32(faces, at[f] + 2 + 12 * k + 4) * w;
-                    y[k] = f32(faces, at[f] + 2 + 12 * k + 8) * h;
-                }
-                for (int t = 0; t < corners - 2; t++) {
-                    const float x0 = x[0], y0 = y[0], x1 = x[t + 1], y1 = y[t + 1], x2 = x[t + 2], y2 = y[t + 2];
-                    const float area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
-                    const float left = std::min({ x0, x1, x2 }), right = std::max({ x0, x1, x2 }), top = std::min({ y0, y1, y2 }),
-                        bottom = std::max({ y0, y1, y2 });
-                    if (std::abs(area) < 1e-6f || right - left > 400 || bottom - top > 400 || std::abs(left) > 1e6f || std::abs(top) > 1e6f) {
-                        continue;
+                const auto texel = [&](int px, int py) { each((size_t)((py % th + th) % th) * tw + (px % tw + tw) % tw); };
+                bool any = false;
+                for (int py = (int)std::floor(top) - 1; std::abs(area) > 1e-6f && py <= (int)bottom + 1; py++) {
+                    for (int px = (int)std::floor(left) - 1; px <= (int)right + 1; px++) {
+                        const float cx = px + 0.5f, cy = py + 0.5f;
+                        const float a = ((cx - x0) * (y2 - y0) - (x2 - x0) * (cy - y0)) / area;
+                        const float b = ((x1 - x0) * (cy - y0) - (cx - x0) * (y1 - y0)) / area;
+                        if (a > -edge && b > -edge && 1 - a - b > -edge) {
+                            texel(px, py);
+                            any = true;
+                        }
                     }
-                    for (int py = (int)std::floor(top) - 1; py <= (int)bottom + 1; py++) {
-                        for (int px = (int)std::floor(left) - 1; px <= (int)right + 1; px++) {
-                            const float cx = px + 0.5f, cy = py + 0.5f;
-                            const float a = ((cx - x0) * (y2 - y0) - (x2 - x0) * (cy - y0)) / area;
-                            const float b = ((x1 - x0) * (cy - y0) - (cx - x0) * (y1 - y0)) / area;
-                            if (a > -0.03f && b > -0.03f && 1 - a - b > -0.03f) {
-                                const int tw = (int)texture->w, th = (int)texture->h;
-                                texture->on[(size_t)((py % th + th) % th) * tw + (px % tw + tw) % tw] |= place;
-                            }
+                }
+                if (!any) { // smaller than a texel, or all on a line: its corners
+                    for (const auto& [cx, cy] : { std::pair{ x0, y0 }, { x1, y1 }, { x2, y2 } }) {
+                        texel((int)std::floor(cx), (int)std::floor(cy));
+                    }
+                }
+            }
+        }
+        Texture* of(const Face& f, std::vector<Texture>& textures) const {
+            const uint16_t id = texture(attribute(f));
+            const auto t = std::find_if(textures.begin(), textures.end(), [&](const Texture& t) { return t.id == id; });
+            return id == 0xFFFF || t == textures.end() ? nullptr : &*t;
+        }
+        // Which places' meshes the textures are on, and the plain colours.
+        void find_places(std::vector<Texture>& textures, std::vector<uint8_t>& plain) const {
+            for (Texture& t : textures) {
+                std::fill(t.on.begin(), t.on.end(), (uint8_t)0);
+            }
+            for (const Face& f : all) {
+                if (Texture* t = of(f, textures)) {
+                    texels(f, *t, 0.03f, [&](size_t i) { t->on[i] |= f.place; });
+                }
+                else if (const size_t m = 2 + 12 * (size_t)u16(faces, material_at(f)); f.body && attribute(f) == 0xFFFF
+                        && m + 4 <= materials.size()) {
+                    for (int k = 0; k < 2; k++) { // its ambient colour and its diffuse one
+                        if (const uint16_t colour = u16(materials, m + 2 * k); colour < plain.size()) {
+                            plain[colour] |= f.place;
                         }
                     }
                 }
             }
         }
-    }
+        // A sleeve often shows the very texels the cap does, both being of one colour. For a look that has them differ, such
+        // faces, plain ones of that colour, are put on a spot of it that only their own part of the body shows: in a texture
+        // of that part alone if there is one, as a cap's may have too few colours for one more.
+        // `piece` tells how much of a texel is the cap or the shirt.
+        void part(std::vector<Texture>& textures, uint8_t place, auto&& piece) {
+            struct Spot { const Texture* texture = nullptr; float u = 0, v = 0; uint16_t attribute = 0; };
+            const auto spot_in = [&](const Texture& t) {
+                Spot best;
+                int most = 0;
+                for (size_t y = 1; y + 1 < t.h; y++) {
+                    for (size_t x = 1; x + 1 < t.w; x++) {
+                        int mine = 1;
+                        for (size_t i : { (y - 1) * t.w + x - 1, (y - 1) * t.w + x, (y - 1) * t.w + x + 1, y * t.w + x - 1, y * t.w + x,
+                                 y * t.w + x + 1, (y + 1) * t.w + x - 1, (y + 1) * t.w + x, (y + 1) * t.w + x + 1 }) {
+                            if ((t.on[i] & ~place) != 0 || piece(t, i) < 0.9f) {
+                                mine = 0;
+                                break;
+                            }
+                            mine += t.on[i] != 0;
+                        }
+                        if (mine > most) {
+                            most = mine;
+                            best = { &t, (x + 0.5f) / t.w, (y + 0.5f) / t.h, 0xFFFF };
+                        }
+                    }
+                }
+                for (uint16_t a = 0; best.texture && a < u16(attributes, 0) && best.attribute == 0xFFFF; a++) {
+                    best.attribute = texture(a) == t.id ? a : 0xFFFF;
+                }
+                return best.attribute == 0xFFFF ? Spot{} : best;
+            };
+            std::vector<Spot> spots;
+            std::vector<bool> both;
+            Spot apart;
+            for (const Texture& t : textures) {
+                spots.push_back(t.owner.face ? Spot{} : spot_in(t));
+                both.push_back(std::any_of(t.on.begin(), t.on.end(), [&](uint8_t on) { return (on & ~place) != 0; }));
+                if (apart.texture == nullptr && !both.back()) {
+                    apart = spots.back();
+                }
+            }
+            for (const Face& f : all) {
+                Texture* t = of(f, textures);
+                if (f.place != place || t == nullptr || !both[t - textures.data()]) {
+                    continue;
+                }
+                int shown = 0, its = 0, shared = 0;
+                texels(f, *t, 0, [&](size_t i) {
+                    shown++;
+                    if (piece(*t, i) > 0.5f) {
+                        its++;
+                        shared += (t->on[i] & ~place) != 0;
+                    }
+                });
+                if ((shared == 0 && apart.texture == nullptr) || its < 0.95f * shown) {
+                    continue;
+                }
+                const Spot* to = apart.texture ? &apart : &spots[t - textures.data()];
+                for (const Spot& s : spots) {
+                    to = to->texture == nullptr ? &s : to;
+                }
+                if (to->texture == nullptr) {
+                    return;
+                }
+                const auto put = [&](size_t at, uint32_t v, int bytes) {
+                    for (int i = 0; i < bytes; i++) {
+                        faces[at + i] = (uint8_t)(v >> 8 * (bytes - 1 - i));
+                    }
+                };
+                for (int k = 0; k < f.corners; k++) {
+                    put(f.at + 2 + 12 * k + 4, std::bit_cast<uint32_t>(to->u), 4);
+                    put(f.at + 2 + 12 * k + 8, std::bit_cast<uint32_t>(flipped ? 1 - to->v : to->v), 4);
+                }
+                if (to->texture != t) {
+                    put(material_at(f) + 2, to->attribute, 2);
+                }
+            }
+        }
+    };
 
     bool model(std::span<uint8_t> form, const int (&colours)[8]) {
         std::vector<Chunk> chunks;
@@ -456,7 +579,7 @@ namespace {
             }
         }
         std::vector<Texture> textures;
-        bool guests[2]{}, bodies[8]{}, others = false;
+        bool guests[2]{}, bodies[8]{}, body = false, others = false;
         for (const Chunk& t : chunks) {
             const uint16_t id = u16(t.data, 0);
             if (t.tag != BMP1 || t.data.size() <= 17 || id >= names.size()) {
@@ -471,8 +594,9 @@ namespace {
             const Owner owner = owner_of(name);
             guests[0] = guests[0] || name.starts_with("c300");
             guests[1] = guests[1] || name.starts_with("c301");
-            if (owner.who != NOBODY && !owner.face && name[0] == 'c' && !owner.thing) {
+            if (owner.who != NOBODY && !owner.face && name[0] == 'c') {
                 bodies[owner.who] = true;
+                body = body || name[4] == 'l' || name[4] == 'm' || name[4] == 'n';
             }
             others = others || (name.size() > 5 && name[0] == 'c' && name[1] == '1' && name.ends_with("_DEF") && name[4] == 'n');
             const int bits = w * h == 0 ? 0 : (int)(bytes * 8 / (w * h));
@@ -480,6 +604,10 @@ namespace {
                 continue;
             }
             textures.push_back({ id, w, h, t.data.subspan(17, bytes), bits, u16(t.data, 9), owner, std::vector<uint8_t>(w * h) });
+        }
+        // A thing one of them is in or on, named for them: the thing keeps its colour.
+        if (body) {
+            std::erase_if(textures, [&](const Texture& t) { return names[t.id][0] != 'c'; });
         }
         // Daisy or Waluigi in another's place in a minigame, with a face named as that one's, and Party Extras' characters
         // likewise (src/combined.cpp's slot_dirs): such a face is not that one's.
@@ -498,14 +626,30 @@ namespace {
         }
         const int who = textures[0].owner.who;
         const bool one = std::all_of(textures.begin(), textures.end(), [&](const Texture& t) { return t.owner.who == who; });
-        const bool thing = std::any_of(textures.begin(), textures.end(), [](const Texture& t) { return t.owner.thing; });
         std::vector<uint8_t> plain;
         for (const Chunk& c : chunks) {
             if (c.tag == COL1) {
                 plain.resize(u16(c.data, 0));
             }
         }
-        find_places(chunks, names, who == PEACH || who == DAISY, textures, plain);
+        const auto palette_of = [&](const Texture& t) {
+            const auto p = std::find_if(chunks.begin(), chunks.end(), [&](const Chunk& c) { return c.tag == PAL1 && u16(c.data, 0) == t.palette; });
+            return p == chunks.end() || p->data.size() <= 4 ? std::span<uint8_t>{} : p->data.subspan(4);
+        };
+        const auto texel = [&](const Texture& t, size_t i) {
+            const std::span<uint8_t> palette = palette_of(t);
+            const size_t entry = Pixels{ t.pixels, t.bits }.get(i);
+            return 4 * entry + 4 <= palette.size() ? Rgba32::read(&palette[4 * entry]) : Rgb{};
+        };
+        Meshes meshes(chunks, names, who == PEACH || who == DAISY);
+        meshes.find_places(textures, plain);
+        if (const Look& look = LOOKS[who][colours[who]]; one && (who == MARIO || who == LUIGI || who == WARIO || who == WALUIGI)
+                && look[CAP] != look[SHIRT]) {
+            for (const auto& [place, piece] : { std::pair{ BODY, SHIRT }, { HEAD, CAP } }) {
+                meshes.part(textures, (uint8_t)place, [&](const Texture& t, size_t i) { return share(texel(t, i), WEARS[who][piece]); });
+                meshes.find_places(textures, plain);
+            }
+        }
 
         bool changed = false;
         for (const Chunk& p : chunks) {
@@ -520,10 +664,15 @@ namespace {
                 if (t.palette == u16(p.data, 0)) {
                     pixels.push_back({ t.pixels, t.bits });
                     theirs.push_back(&t);
+                    const auto entry = [&](size_t i) { return 4 * (size_t)pixels.back().get(i); };
                     kept.push_back(t.owner.face ? std::vector<bool>(t.w * t.h) : letters((int)t.w, (int)t.h, t.owner.who, [&](int i) {
-                        const size_t entry = pixels.back().get(i);
-                        return 4 * entry + 4 <= palette.size() ? Rgba32::read(&palette[4 * entry]) : Rgb{};
+                        const size_t at = entry(i); // a clear one is no white
+                        return at + 4 <= palette.size() && palette[at + 3] != 0 ? Rgba32::read(&palette[at]) : Rgb{};
                     }));
+                    for (size_t i = 0; t.owner.ring && i < t.w * t.h; i++) {
+                        const float x = (i % t.w + 0.5f) / t.w - 0.5f, y = (i / t.w + 0.5f) / t.h - 0.5f;
+                        kept.back()[i] = kept.back()[i] || x * x + y * y > 0.39f * 0.39f;
+                    }
                 }
             }
             if (pixels.empty()) {
@@ -535,9 +684,13 @@ namespace {
                     return c;
                 }
                 // A texel only the head shows is the head's; one nothing shows is no matter.
-                const uint16_t place = t.owner.thing ? THING : t.owner.face ? FACE : t.on[i] == HEAD ? HEAD
+                const uint16_t place = t.owner.face ? FACE : t.on[i] == HEAD ? HEAD
                     : t.on[i] == HANDS ? HANDS : t.on[i] == 0 ? HEAD | BODY : BODY;
-                return worn(c, t.owner.who, LOOKS[t.owner.who][colours[t.owner.who]], place);
+                Look look = LOOKS[t.owner.who][colours[t.owner.who]];
+                if (t.owner.skirt) {
+                    std::swap(look[DRESS], look[TRIM]);
+                }
+                return worn(c, t.owner.who, look, place);
             }) || changed;
         }
         // Its plain colours, where it is one character's alone.
@@ -547,7 +700,7 @@ namespace {
                     continue;
                 }
                 const Rgb was = Rgba32::read(&c.data[2 + 4 * i]);
-                const Rgb now = worn(was, who, LOOKS[who][colours[who]], thing ? THING : plain[i] == HEAD ? HEAD_PLAIN : BODY_PLAIN);
+                const Rgb now = worn(was, who, LOOKS[who][colours[who]], plain[i] == HEAD ? HEAD_PLAIN : BODY_PLAIN);
                 if (!(now == was)) {
                     Rgba32::write(&c.data[2 + 4 * i], now);
                     changed = true;
@@ -661,7 +814,7 @@ namespace {
                     if (letter[i] || here(i) == disc) {
                         continue;
                     }
-                    mine[from + i] = { (int8_t)p.who, (uint16_t)(p.kind == character_files::THING ? THING : p.kind == character_files::FACE_ONLY ? FACE
+                    mine[from + i] = { (int8_t)p.who, (uint16_t)(p.kind == character_files::FACE_ONLY ? FACE
                         : y < p.nose ? HEAD_PICTURE : y >= p.chin || x < p.face_left || x >= p.face_right ? BODY_PICTURE : FACE_PICTURE) };
                 }
             }

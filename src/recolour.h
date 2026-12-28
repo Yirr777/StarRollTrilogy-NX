@@ -99,22 +99,35 @@ namespace recolour {
             return false;
         }
         const auto seen = [&](int entry) { return (palette[entry * Format::SIZE + Format::SIZE - 1] & (Format::SIZE == 2 ? 1 : 255)) != 0; };
+        // Each ink's nearest after it, looked for again only where that one or it has changed: a merged ink counts for more,
+        // so it comes no nearer to the others.
+        struct Near { float d; size_t to; };
+        std::vector<Near> near(inks.size(), { 1e30f, 0 });
+        const auto look = [&](size_t i) {
+            near[i] = { 1e30f, 0 };
+            for (size_t j = i + 1; j < inks.size() && inks[i].into < 0; j++) {
+                if (inks[j].into >= 0 || seen(inks[i].from) != seen(inks[j].from)) {
+                    continue;
+                }
+                float d = 0;
+                for (int c = 0; c < 3; c++) {
+                    d += (inks[i].colour.c[c] - inks[j].colour.c[c]) * (inks[i].colour.c[c] - inks[j].colour.c[c]);
+                }
+                d *= (float)std::min(inks[i].count, inks[j].count);
+                if (d < near[i].d) {
+                    near[i] = { d, j };
+                }
+            }
+        };
+        for (size_t i = 0; inks.size() > (size_t)colours && i < inks.size(); i++) {
+            look(i);
+        }
         for (size_t left = inks.size(); left > (size_t)colours; left--) {
-            float least = 1e30f;
             size_t a = 0, b = 0;
+            float least = 1e30f;
             for (size_t i = 0; i < inks.size(); i++) {
-                for (size_t j = i + 1; j < inks.size() && inks[i].into < 0; j++) {
-                    if (inks[j].into >= 0 || seen(inks[i].from) != seen(inks[j].from)) {
-                        continue;
-                    }
-                    float d = 0;
-                    for (int c = 0; c < 3; c++) {
-                        d += (inks[i].colour.c[c] - inks[j].colour.c[c]) * (inks[i].colour.c[c] - inks[j].colour.c[c]);
-                    }
-                    d *= (float)std::min(inks[i].count, inks[j].count);
-                    if (d < least) {
-                        least = d, a = i, b = j;
-                    }
+                if (near[i].d < least) {
+                    least = near[i].d, a = i, b = near[i].to;
                 }
             }
             if (b == 0) {
@@ -125,6 +138,11 @@ namespace recolour {
             }
             inks[a].count += inks[b].count;
             inks[b].into = (int)a;
+            for (size_t i = 0; i < inks.size(); i++) {
+                if (i == a || i == b || (near[i].d < 1e30f && (near[i].to == a || near[i].to == b))) {
+                    look(i);
+                }
+            }
         }
         // Each ink's entry: its own where it is free, else one no ink has.
         std::vector<int> entry(inks.size(), -1);
