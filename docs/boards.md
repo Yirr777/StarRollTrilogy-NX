@@ -1533,8 +1533,9 @@ turning (0x404, its creak, as MP2's office plays it when the sign starts to turn
 ## Board select
 
 Board select has a page for each game, MP1's first, flipped with L and R, and a window over the picture naming the
-page's game. It opens on the page and board last shown. Each page holds all of its game's boards: MP1's eight, MP2's six
-and MP3's six. A guest board shows its own game's picture, name, difficulty and story, read from that game's ROM:
+page's game. It opens on the page and board last shown, the first time on MP1's. Each page holds all of its game's
+boards: MP1's eight, MP2's six and MP3's six. A guest board shows its own game's picture, name, difficulty and story,
+read from that game's ROM:
 
 - MP2's slots, in MP2's own order, are in `src/boards.cpp`'s `slots` table. Each has its MP2 message (name, difficulty
   and story, as MP2's board select shows them) and its picture (main file system dir 9, files 30-35: sprite files MP3

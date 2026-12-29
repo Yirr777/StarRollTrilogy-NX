@@ -1,8 +1,9 @@
 // The combined program's: the castle's Sound Room (Peach's Castle, MP3's option overlay, 0x7B), Toad's Music Box and
 // the Parrot Box, with pages for MP1's and MP2's songs and sounds, as the castle's computers have for their records
-// (records.c). MP3's twelve pages of songs and fifteen of sounds are shown first and as they were, what it hides until
-// it is won still hidden; L and R turn the games and the games' logo tabs name them, left and right turn the shown
-// game's pages, as MP3's own. A guest without its ROM has none. What is on a guest's pages is src/music_room.cpp's.
+// (records.c), MP1's shown first. MP3's twelve pages of songs and fifteen of sounds are as they were, what it hides
+// until it is won still hidden; L and R turn the games and the games' logo tabs name them, left and right turn the
+// shown game's pages, as MP3's own. A guest without its ROM has none. What is on a guest's pages is
+// src/music_room.cpp's.
 //
 // func_8010F138_option and func_8010E8E0_option are written out in C from the game's own code (rom 0x5334D0), as MP3
 // has them but for the games: one screen, the two but for where they stand and what they play.
@@ -263,8 +264,8 @@ static void box_screen(const Box* box, s32 sounds) {
     s32 row = 0;
     s32 page = 0;
     s32 frame = 0;
-    s32 glove_x = box->glove_x;
-    s32 tab, game, pad, pressed, from, i;
+    s32 tab = 0;
+    s32 glove_x, game, pad, pressed, from, i;
 
     castle_game_count = 0;
     for (game = GAME_MP1; game < GAME_MP3; game++) {
@@ -274,16 +275,16 @@ static void box_screen(const Box* box, s32 sounds) {
         }
     }
     pages[GAME_MP3] = box->pages;
-    tab = castle_game_count;
     castle_games[castle_game_count++] = GAME_MP3;
-    game = GAME_MP3;
+    game = castle_games[tab];
+    glove_x = box->glove_x - rows_left(box, game);
 
     func_801132E4_option(box->character, 0);
     func_8011331C_option(box->character, box->motion, 0);
     func_801132C8_option(box->character, 7);
     func_80112028_option(2, box->help_glove_x, 0x74);
     func_80113384_option(2);
-    func_80112028_option(1, box->glove_x, GLOVE_Y);
+    func_80112028_option(1, glove_x, GLOVE_Y);
     func_80113384_option(1);
 
     if (sounds) {
@@ -292,6 +293,7 @@ static void box_screen(const Box* box, s32 sounds) {
         own_songs();
         shown = _CheckFlag(FLAG_SECRETS);
     }
+    page_read(game, sounds, page);
     title = window_make(box->title_x, ROWS_Y, 0x78, ROW_H);
     title_set(title, game, page);
     func_8005FFA8_main(title);

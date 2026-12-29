@@ -102,10 +102,11 @@ void combined_menu_colour(s32 game, void* form);
 static s16 corner_wide = -1; // the picked board's picture when it is that wide, else -1
 
 // The pages, by their game (1 MP1, 2 MP2, 3 MP3), MP1's first, as the games came.
+#define GAME_MP1 1
 #define GAME_MP3 3
 static s32 page_games[3];
 static s32 page_count;
-static s32 shown_game = GAME_MP3; // the page shown (kept for the next visit, as the board is)
+static s32 shown_game = GAME_MP1; // the page shown (kept for the next visit, as the board is)
 static s16 page_board[4];         // each game's board last shown
 static s32 guest_count;           // the shown guest page's boards
 static s32 guest_ids[MAX_SLOTS];
@@ -280,16 +281,15 @@ RECOMP_PATCH s32 func_80113ED4_msetup(UnkStarLift* arg0) {
         }
     }
     page_games[page_count++] = GAME_MP3;
-    game = GAME_MP3;
-    page = page_count - 1;
+    page = 0; // the first there is, where the game last shown has none: MP3's own out of a party
     if (D_8011A938_msetup == MODE_PARTY) {
         for (i = 0; i < page_count; i++) {
             if (page_games[i] == shown_game) {
-                game = shown_game;
                 page = i;
             }
         }
     }
+    game = page_games[page];
     if (game != GAME_MP3) {
         guest_count = guest_page_read(game);
         curBoardIndex = page_board[game] < guest_count ? page_board[game] : 0;

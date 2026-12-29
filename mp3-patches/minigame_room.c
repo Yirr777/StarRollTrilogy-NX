@@ -1,14 +1,14 @@
 // The combined program's: MP3's Mini-Game Room (its mgmode overlay, 0x69) with MP2's and MP1's minigames on its
-// shelves. A shelf's books are pages: the first MP3's own, as MP3 fills it, then the shelf's kind's MP2 minigames, then
-// MP1's, as many to a page as the shelf has books, L and R turning them and a window over the shelf naming the page's
-// game. A guest's book is filled once that minigame has come up in a party (src/combined.cpp keeps which have), as
-// MP3's own open (MP2's Driver's Ed, which no party has, from the start), and played as MP3 plays its own from the
-// room: the same teams screen and question, MP3's first minigame of the kind standing in for it as the minigame_index,
-// and src/combined.cpp playing the guest's when MP3 leaves for the stand-in, then back to the room. Its window shows
-// its picture and its rules as MP3's own books do (src/room_books.cpp has both). The shelf's hover count
-// (func_80108CF4) counts the guests' too, a shelf with only guests' books open can be picked (func_80108DDC), and
-// so can the room itself in the mode select (GWMgUnlockCheck). The guests' secret ones, MP1's Bumper Ball Maze 1-3 and
-// MP2's Driver's Ed 1-5, are on MP3's ??? shelf, its own three secrets', and not on the Item shelf.
+// shelves. A shelf's books are pages: the shelf's kind's MP1 minigames, then MP2's, as many to a page as the shelf has
+// books, then MP3's own, as MP3 fills it, L and R turning them and a window over the shelf naming the page's game. A
+// guest's book is filled once that minigame has come up in a party (src/combined.cpp keeps which have), as MP3's own
+// open (MP2's Driver's Ed, which no party has, from the start), and played as MP3 plays its own from the room: the same
+// teams screen and question, MP3's first minigame of the kind standing in for it as the minigame_index, and
+// src/combined.cpp playing the guest's when MP3 leaves for the stand-in, then back to the room. Its window shows its
+// picture and its rules as MP3's own books do (src/room_books.cpp has both). The shelf's hover count (func_80108CF4)
+// counts the guests' too, a shelf with only guests' books open can be picked (func_80108DDC), and so can the room
+// itself in the mode select (GWMgUnlockCheck). The guests' secret ones, MP1's Bumper Ball Maze 1-3 and MP2's Driver's
+// Ed 1-5, are on MP3's ??? shelf, its own three secrets', and not on the Item shelf.
 //
 // A minigame not yet open can be bought with the coin bank's coins (src/bank.cpp), MP3's own too: the glove stops on its
 // grey book, whose window has its name, the price and what the bank holds, and A asks. In an online match nothing is
@@ -157,6 +157,7 @@ typedef struct Page {
 } Page;
 static Page pages[PAGES];
 static s32 page_count;
+static s32 page_own;                 // MP3's, the last
 static u8 mp3_books[BOOKS];          // the shelf's MP3 page, as MP3 filled it
 static u8 mp3_index[BOOKS];          // which minigame each of its books is, the locked ones too; EMPTY not known
 static u8 shown[BOOKS];              // and the page in the list, each book filled (1) or not
@@ -311,16 +312,12 @@ static void books_place(s32 shelf, s32 books) {
     }
 }
 
-// The shelf's pages: MP3's, then MP2's minigames of the kind and MP1's, as many to a page as the shelf has books.
+// The shelf's pages: MP1's minigames of the kind and MP2's, as many to a page as the shelf has books, then MP3's.
 static void pages_make(s32 kind, s32 count) {
-    static const s8 games[2] = { GAME_MP2, GAME_MP1 };
+    static const s8 games[2] = { GAME_MP1, GAME_MP2 };
     s32 g;
 
-    pages[0].game = 0;
-    pages[0].nth = 1;
-    pages[0].of = 1;
-    pages[0].first = 0;
-    page_count = 1;
+    page_count = 0;
     for (g = 0; g < 2; g++) {
         s32 n;
         const GuestMinigame* pool = guest_pool(games[g], kind, &n);
@@ -329,7 +326,7 @@ static void pages_make(s32 kind, s32 count) {
         if (pool == NULL || n == 0 || combined_room_unlocked(games[g], pool[0].id) < 0) {
             continue;
         }
-        for (p = 0; p < of && page_count < PAGES; p++) {
+        for (p = 0; p < of && page_count < PAGES - 1; p++) {
             pages[page_count].game = games[g];
             pages[page_count].nth = p + 1;
             pages[page_count].of = of;
@@ -337,6 +334,11 @@ static void pages_make(s32 kind, s32 count) {
             page_count++;
         }
     }
+    page_own = page_count++;
+    pages[page_own].game = 0;
+    pages[page_own].nth = 1;
+    pages[page_own].of = 1;
+    pages[page_own].first = 0;
 }
 
 // How many of the shelf's books a page has, the page in the list: all, but for a guest's last page.
@@ -732,16 +734,15 @@ RECOMP_PATCH void func_801090C4_mgmode(u16 shelf) {
     mp3_index_make(kind, count);
     pages_make(kind, count);
     page = shelf_page[(s16)shelf] < page_count ? shelf_page[(s16)shelf] : 0;
-    if (page != 0) {
+    if (page != page_own) {
         page_set(shelf, page, count);
     }
-    // With nothing open there, the first page with something: MP3's is empty on a new save, where the ??? shelf has
-    // Driver's Ed.
+    // With nothing open there, the first page with something: on a new save the ??? shelf has only MP2's Driver's Ed.
     for (i = 0; i < page_count && !page_open((s16)shelf, count); i++) {
         page = i;
         page_set(shelf, page, count);
     }
-    if (page != 0 && !page_open((s16)shelf, count)) { // nothing open on any, only for sale
+    if (!page_open((s16)shelf, count)) { // nothing open on any, only for sale
         page = 0;
         page_set(shelf, page, count);
     }
@@ -750,7 +751,7 @@ RECOMP_PATCH void func_801090C4_mgmode(u16 shelf) {
     for (i = 0; i < count; i++) {
         u8 index = D_8011B6B0_mgmode[kind][i];
         s32 id;
-        if (index == EMPTY || (page == 0 && index >= MP3_MINIGAMES)) {
+        if (index == EMPTY || (page == page_own && index >= MP3_MINIGAMES)) {
             if (index != EMPTY || book_sale(shelf, page, i, &id) == 0) {
                 func_801182C0_mgmode(i);
             }
@@ -896,8 +897,8 @@ RECOMP_PATCH void func_801090C4_mgmode(u16 shelf) {
         if (pressed & BUTTON_B) {
             HuAudFXPlay(4);
             func_801182B4_mgmode(0);
-            if (page != 0) {
-                page_set(shelf, 0, count);
+            if (page != page_own) {
+                page_set(shelf, page_own, count);
             }
             func_80116D4C_mgmode();
             func_8000C184_main(marker);
