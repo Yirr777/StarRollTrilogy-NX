@@ -1,0 +1,1 @@
+- **Load State no longer flashes an old picture.** Loading a save state in a Mario Party 1 or 2 minigame could show another minigame in the middle of the window for a moment before the right picture came. Rewind could do the same. Reported by Kevan33 ([#711](https://github.com/n64hub/mario-party-trinity-recomp/issues/711)).
