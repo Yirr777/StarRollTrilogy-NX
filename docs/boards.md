@@ -736,7 +736,9 @@ sound driver's ROM read (`mp3-patches/end_music.c`; The party's end, below).
   has one, so a party can hold four different ones, in the minigames too (`dress_mp1`, `dress_mp2` and `dress_mp3` in
   src/combined.cpp dress each player's character on its own). The guests' boards make their pieces from it as from their
   own. MP3's boards make theirs from the characters' own files, so there `dress_mp3` changes the file table on the board
-  as it does in a minigame (`of_mp3_scene`), but not in Story or Duel Mode. MP2's own scenes ask for the costume of the
+  as it does in a minigame (`of_mp3_scene`), but not in Story or Duel Mode. The party's setup before them (msetup, 0x78)
+  has the characters on its star in what was bought alone, as no board is picked yet (`of_setup`, issue 681): the character
+  select is the same scene, so `combined_dress_setup` dresses all eight again at each pad flush there. MP2's own scenes ask for the costume of the
   board they are on, so `dress_mp2` puts the worn one in the place of the other four. MP2's opening of a board (overlay
   0x55) shows the players twice: running past as their own models, then coming back as the board's costume's
   (`func_8005DFE8_5EBE8`, by a table of model rows a board). So there `dress_mp2` leaves their own models alone, whether
