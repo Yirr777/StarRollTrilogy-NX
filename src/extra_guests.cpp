@@ -88,7 +88,7 @@ namespace {
     struct Key { uint32_t at; float value, before, after; };
     struct Track { uint32_t joint; uint8_t kind, axis; std::vector<Key> keys; };
     struct Movement { uint32_t frames = 0; std::vector<Track> tracks; };
-    constexpr uint8_t MOVE = 0x17, TURN = 0x4C;
+    constexpr uint8_t MOVE = 0x17, SCALE = 0x1B, TURN = 0x4C;
 
     // The numbers of a model's joints, in their order.
     std::vector<uint32_t> joint_numbers(std::span<const uint8_t> model) {
@@ -400,6 +400,130 @@ namespace {
         }
         return { low, high };
     }
+
+    // MP2's movements in a barrel (0x82 to 0x85: Sneak 'n' Snore's, which its explanation shows too): the body is half as
+    // big, to be inside, and the head and the feet that stick out and the hook the barrel hangs on are as big as ever.
+    // mp3::retarget leaves scales, and keeps the hook in the hand: the barrel would hang beside them.
+    bool in_barrel(const Movement& m, const mp3::Build& his) {
+        auto scaled = [&](int joint) {
+            return std::any_of(m.tracks.begin(), m.tracks.end(),
+                [&](const Track& t) { return (int)t.joint == joint && t.kind == SCALE; });
+        };
+        return scaled(his.body) && scaled(his.head) && scaled(his.hook) && scaled(his.right_leg.back())
+            && scaled(his.left_leg.back());
+    }
+
+    // How low and how high the points of a joint are from it, turned so.
+    std::pair<float, float> span_of(mp3::Joint joint, const std::array<float, 3>& turn) {
+        joint.parent = -1;
+        joint.turn = turn;
+        return reach({ joint });
+    }
+
+    // One of them made over: the head and the feet go as his do, the chin at the rim and the soles at the ground where his
+    // are, and the barrel is around the body as his is. The arms and the rest of the body are still.
+    Bytes barrel_movement(Movement m, const std::vector<mp3::Joint>& from, const mp3::Build& his,
+        const std::vector<mp3::Joint>& to, const mp3::Build& theirs) {
+        if (theirs.head < 0 || theirs.hook < 0 || theirs.right_leg.empty() || theirs.left_leg.empty()
+                || theirs.right_arm.empty() || to[theirs.head].parent != theirs.body
+                || to[theirs.right_leg.back()].parent != theirs.body || to[theirs.left_leg.back()].parent != theirs.body) {
+            return {};
+        }
+        complete(m, from);
+        // Where his joints are on his body at the start. Between it and them nothing turns, nor is scaled; so theirs, on the
+        // body itself, turn as his do.
+        std::vector<mp3::Joint> start = mp3::moved(movement_file(m), from, 0);
+        start[his.body].move = start[his.body].turn = {};
+        const std::vector<mp3::Placed> at = mp3::place(start);
+        auto first = [&](int joint, uint8_t kind, int axis) {
+            for (const Track& t : m.tracks) {
+                if ((int)t.joint == joint && t.kind == kind && t.axis == 'E' + axis) {
+                    return t.keys[0].value;
+                }
+            }
+            return 1.0f;
+        };
+        auto value_near = [&](int joint, uint8_t kind, int axis, uint32_t time) { // of the last key till then
+            float value = first(joint, kind, axis);
+            for (const Track& t : m.tracks) {
+                for (const Key& k : t.keys) {
+                    if ((int)t.joint == joint && t.kind == kind && t.axis == 'E' + axis && k.at <= time) {
+                        value = k.value;
+                    }
+                }
+            }
+            return value;
+        };
+
+        std::vector<mp3::Joint> still = to; // what isn't moved below
+        Movement out{ m.frames, {} };
+        auto follow = [&](int joint, int source, float size, float hidden_size) {
+            const float big = first(source, SCALE, 1), rest = first(source, MOVE, 1);
+            const float low = std::min(rest, value_near(source, MOVE, 1, m.frames));
+            const float up = source == his.body ? 0 : big * (span_of(from[source], start[source].turn).first
+                - size * span_of(to[joint], start[source].turn).first);
+            for (Track t : m.tracks) {
+                if ((int)t.joint != source) {
+                    continue;
+                }
+                const int axis = t.axis - 'E';
+                const float by = t.kind != MOVE || source == his.body ? 0
+                    : at[source].at[axis] - t.keys[0].value + (axis == 1 ? up : 0);
+                for (Key& k : t.keys) {
+                    float times = 1;
+                    if (t.kind == SCALE) { // smaller the deeper it is in the barrel
+                        const float down = rest - low < 20 ? 0
+                            : std::clamp((rest - value_near(source, MOVE, 1, k.at)) / (rest - low), 0.0f, 1.0f);
+                        times = size + (hidden_size - size) * down;
+                    }
+                    k.value = k.value * times + by;
+                    k.before *= times;
+                    k.after *= times;
+                }
+                t.joint = (uint32_t)joint;
+                out.tracks.push_back(std::move(t));
+            }
+        };
+        // The barrel is 90 wide and 80 high, and a head in it is 0.7 as big (Mario's movement).
+        const auto [chin, top] = span_of(to[theirs.head], {});
+        float wide = 0;
+        for (const std::array<float, 3>& p : to[theirs.head].points) {
+            wide = std::max(wide, 2 * std::abs(p[0]));
+        }
+        const float hidden = std::min({ 1.0f, 75 / (0.7f * wide), 50 / (0.7f * (top - chin)) });
+        follow(theirs.body, his.body, 1, 1);
+        follow(theirs.head, his.head, 1, hidden);
+        follow(theirs.right_leg.back(), his.right_leg.back(), 1, 1);
+        follow(theirs.left_leg.back(), his.left_leg.back(), 1, 1);
+
+        // The arms small, so no hand comes through the barrel, and the hook out of its hand.
+        constexpr float ARMS = 0.4f;
+        std::array<float, 3> hand{};
+        float size = 1;
+        for (const std::vector<int>* arm : { &theirs.left_arm, &theirs.right_arm }) {
+            hand = {};
+            for (size_t i = 0; i < arm->size(); i++) {
+                mp3::Joint& joint = still[(*arm)[i]];
+                joint.turn = {};
+                for (int axis = 0; axis < 3; axis++) {
+                    hand[axis] += joint.move[axis] * (i == 0 ? 1 : ARMS);
+                }
+            }
+            for (int axis = 0; axis < 3 && !arm->empty(); axis++) {
+                out.tracks.push_back({ (uint32_t)arm->front(), SCALE, (uint8_t)('E' + axis), { { 0, ARMS, 0, 0 } } });
+            }
+            size = ARMS;
+        }
+        mp3::Joint& hook = still[theirs.hook];
+        for (int axis = 0; axis < 3; axis++) {
+            hook.move[axis] = (at[his.hook].at[axis] - hand[axis]) / size;
+            hook.turn[axis] = first(his.hook, TURN, axis);
+            out.tracks.push_back({ (uint32_t)theirs.hook, SCALE, (uint8_t)('E' + axis),
+                { { 0, first(his.hook, SCALE, axis) / size, 0, 0 } } });
+        }
+        complete(out, still);
+        return movement_file(out);
+    }
 }
 
 namespace extra_guests {
@@ -452,7 +576,13 @@ namespace extra_guests {
         std::atomic<size_t> next{ 0 };
         auto work = [&] {
             for (size_t i; (i = next++) < motions.size();) {
-                made[i] = mp3::retarget(motions[i], from, build, looks[look].joints, looks[look].body.build);
+                const Look& l = looks[look];
+                if (const Movement m = motions[i].size() < 24 ? Movement{} : movement_of(motions[i]); in_barrel(m, build)) {
+                    made[i] = barrel_movement(m, from, build, l.joints, l.body.build);
+                }
+                else {
+                    made[i] = mp3::retarget(motions[i], from, build, l.joints, l.body.build);
+                }
             }
         };
         std::vector<std::thread> threads;
