@@ -699,7 +699,7 @@ static s32 shop_ask(s16 list, s32 page, s32 item, s32 price, s32 coins, s32 lock
         at = text_add(at, specials[item].name);
         at = text_add(at, " for ");
         at = number_add(at, price);
-        text_add(at, " coins\xC3");
+        at = text_add(at, " coins\xC3");
     } else if (page >= SHOP_COLOURS && shop_chr != YOSHI) {
         at = text_add(at, character_names[shop_chr]);
         at = text_add(at, "\\s ");
