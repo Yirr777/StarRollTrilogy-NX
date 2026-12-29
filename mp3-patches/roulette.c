@@ -115,9 +115,15 @@ void MBMgCallListExec_000F295C(omObjData* arg0);
 
 // MP2's minigames of each kind, by MP2's IDs (its GwSystem's chosenMinigameIndex), with their names in the games' text
 // (a message's 0x0B to its 0: ' is 0x5C, - 0x3D, ! 0xC2, comma 0x82). The 4-player, 1 vs 3, 2 vs 2 and battle ones as
-// its own board's roulette has them (its ROM's lists, in its order); its item and duel ones in its minigame table's
-// order (type 4 and 7 there), as its board draws no list of them: a duel is its board's own (MP2's table of duel
-// overlays by board, the minigame table's 0x3B to 0x40 in the same order).
+// its own board's roulette has them (its ROM's lists); its item and duel ones in its minigame table's order (type 4 and
+// 7 there), as its board draws no list of them: a duel is its board's own (MP2's table of duel overlays by board, the
+// minigame table's 0x3B to 0x40 in the same order).
+//
+// Every list is in ID order but for one minigame at the end of three of them, where the two games' own rooms have it
+// (#718), and the Mini-Game Room, the choice of minigames and the records read these lists as they stand. MP2's rooms
+// (overlays 0x5B and 0x5D, 0x801123A0 and 0x80107860 there) go through its minigame table by ID, pass over Rainbow Run
+// and Dungeon Dash, and add those two after the rest. MP1's Mini-Game House has lists of its own (ROM 0xC5A14, each
+// entry an ID plus 1), its 4-player one with Slot Car Derby last, a book for each of its two tracks (0x06 and 0x08).
 typedef struct Mp2Minigame {
     s8 id;
     const char* name;
@@ -156,7 +162,6 @@ static const Mp2Minigame mp2_4p[] = {
 
 static const Mp2Minigame mp2_1v3[] = {
     { 0x0F, "\x0B" "Bowl Over", TRUE },
-    { 0x10, "\x0BRainbow Run", FALSE },
     { 0x11, "\x0B" "Crane Game", TRUE },
     { 0x12, "\x0BMove to the Music", FALSE },
     { 0x13, "\x0B" "Bob\x3Domb Barrage", TRUE },
@@ -166,6 +171,7 @@ static const Mp2Minigame mp2_1v3[] = {
     { 0x17, "\x0B" "Filet Relay", FALSE },
     { 0x18, "\x0B" "Archer\x3Dival", FALSE },
     { 0x47, "\x0BQuicksand Cache", TRUE },
+    { 0x10, "\x0BRainbow Run", FALSE },
 };
 
 static const Mp2Minigame mp2_2v2[] = {
@@ -176,11 +182,11 @@ static const Mp2Minigame mp2_2v2[] = {
     { 0x1F, "\x0BSky Pilots", FALSE },
     { 0x20, "\x0BSpeed Hockey", TRUE },
     { 0x21, "\x0B" "Cake Factory", TRUE },
-    { 0x23, "\x0B" "Dungeon Dash", FALSE },
     { 0x24, "\x0BMagnet Carta", TRUE },
     { 0x42, "\x0BLooney Lumberjacks", TRUE },
     { 0x43, "\x0BTorpedo Targets", FALSE },
     { 0x44, "\x0B" "Destruction Duet", TRUE },
+    { 0x23, "\x0B" "Dungeon Dash", FALSE },
 };
 
 // The last MP2_ROOM_ONLY are the Mini-Game Room's alone: Driver's Ed's five courses, a type of its own in MP2's table (5,
@@ -260,7 +266,7 @@ const Mp2Minigame* mp2_room_pool(s32 kind, s32* count) {
 
 // MP1's of the 4-player, 1 vs 3 and 2 vs 2 kinds, and its 1-player ones as Item minigames (one player plays, for MP1's
 // coins and no item: src/combined.cpp's handover), by MP1's IDs (its GwSystem's unk_1E, src/combined.cpp's mp1::kind),
-// with their names as MP1's own table spells them (ROM 0xFDBC00's table, in ID order). The 18 MP2 remade are here as
+// with their names as MP1's own table spells them (ROM 0xFDBC00's table). The 18 MP2 remade are here as
 // MP1's own, beside MP2's versions in MP2's pools: the two play differently, so each version is an entry of its own and
 // a pick of its own (guest_pick), counting against repeats alone. Each is of MP1's kind, which for some is not MP2's
 // (MP2's Battle Hot Bob-omb, Crazy Cutters, Face Lift and Grab Bag are MP1's 4-player ones). The kinds are the lists
@@ -283,7 +289,6 @@ static const Mp2Minigame mp1_4p[] = {
     { 0x1E, "\x0B" "Bumper Balls", TRUE },
     { 0x21, "\x0BTipsy Tourney", FALSE },
     { 0x22, "\x0B" "Bombs Away", TRUE },
-    { 0x25, "\x0BSlot Car Derby", FALSE },
     { 0x26, "\x0BMario Bandstand", FALSE },
     { 0x28, "\x0BShy Guy Says", TRUE },
     { 0x2B, "\x0B" "Cast Aways", FALSE },
@@ -291,6 +296,7 @@ static const Mp2Minigame mp1_4p[] = {
     { 0x2D, "\x0BRunning of the Bulb", TRUE },
     { 0x2E, "\x0BHot Rope Jump", TRUE },
     { 0x37, "\x0BHammer Drop", TRUE },
+    { 0x25, "\x0BSlot Car Derby", FALSE },
 };
 
 static const Mp2Minigame mp1_1v3[] = {
@@ -313,7 +319,7 @@ static const Mp2Minigame mp1_2v2[] = {
     { 0x31, "\x0B" "Deep Sea Divers", TRUE },
 };
 
-// In ID order, as the Mini-Game Room and the choice of minigames list them, but for its last three, Bumper Ball Maze 1-3,
+// In ID order but for its last three, Bumper Ball Maze 1-3,
 // which the room has on its ??? shelf (minigame_room.c's MP1_SECRET).
 static const Mp2Minigame mp1_item[] = {
     { 0x00, "\x0BMemory Match", TRUE },
