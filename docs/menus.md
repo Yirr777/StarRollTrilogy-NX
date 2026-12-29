@@ -210,7 +210,7 @@ has come up in a party.
   are the host's, sent with its other files, and no other player's are written. The green one's Duel Map sheet is MP3's
   own, with Backtrack's page from the start (`mp3-patches/records.c`'s `_CheckFlag`). After MP3's page the green one has
   the coin bank's (`PAGE_BANK`, `bank_page`): its coins, the Stars that came in and what they are for, A for the costumes, Z for the characters' colours and START for the special banks it sells, its tab a mark of
-  our own (`bank_mark`, `src/logos.cpp`). An online match has no such page, since the bank is each PC's own.
+  our own (`bank_mark`, `src/logos.cpp`). Its sheet is the green one without the PARTY MODE RESULTS banner (`bank_sheet`). An online match has no such page, since the bank is each PC's own.
 - **The castle's Sound Room.** Toad's Music Box and the Parrot Box, in the same castle, have pages for each game too,
   MP3's shown first and as they were (what they hide until it is won still hidden): L and R turn the games, with the
   logo tabs over the list, and left and right the shown game's pages. `mp3-patches/music_room.c` replaces
