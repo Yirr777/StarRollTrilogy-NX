@@ -28,8 +28,8 @@
 #include "bank.h"
 #include "character_colours.h"
 #include "character_files.h"
-#include "model_meshes.h"
 #include "costumes.h"
+#include "model_meshes.h"
 #include "recolour.h"
 #include "yoshi.h"
 

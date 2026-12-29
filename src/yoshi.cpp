@@ -307,6 +307,9 @@ namespace {
             }
         }
         meshes.find_places(textures, none);
+        // His palettes are full, and the shoes' colour beside the red takes entries of theirs: of the shades seen
+        // least, not of the sole's orange, which can be a few texels on a large face.
+        const std::vector<std::vector<float>> seen = shoes ? meshes.seen(textures) : std::vector<std::vector<float>>{};
         // The game shows up to two texels past a face's edge: one a corner is on, and the next, blended in. So a texel nothing
         // shows is of the place of the reds nearest it, the shoes' where only theirs are, or where there are none and they
         // are among the nearest.
@@ -346,6 +349,9 @@ namespace {
                     const Texture& t = *its[part];
                     return turned(c, to, greens, !known && (drawn_texture(names[t.id]) ? i / t.w >= DRAWN_SHOES * t.h
                         : i < t.on.size() && t.on[i] == SHOES));
+                }, [&](size_t part, size_t i) {
+                    const size_t t = its[part] - textures.data();
+                    return t < seen.size() && i < seen[t].size() ? seen[t][i] : 1.0f;
                 })) || changed;
         }
         // Its own colours, of a model in part or in whole without textures. Its reds are his only on his shoes: else they

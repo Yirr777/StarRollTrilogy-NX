@@ -17,7 +17,7 @@
 namespace recolour {
     struct Chunk { uint32_t tag; std::span<uint8_t> data; };
     constexpr uint32_t STRG = 0x53545247, BMP1 = 0x424D5031, PAL1 = 0x50414C31, COL1 = 0x434F4C31, MAT1 = 0x4D415431, MODE = 0x4D4F4445,
-        ATR1 = 0x41545231, FAC1 = 0x46414331, OBJ1 = 0x4F424A31;
+        ATR1 = 0x41545231, FAC1 = 0x46414331, OBJ1 = 0x4F424A31, VTX1 = 0x56545831;
 
     inline float f32(std::span<const uint8_t> d, size_t at) {
         const uint32_t v = u32(d, at);
@@ -40,7 +40,7 @@ namespace recolour {
         std::vector<Face> all;
         std::vector<Mesh> meshes;
         std::span<uint8_t> faces;
-        std::span<const uint8_t> attributes, materials;
+        std::span<const uint8_t> attributes, materials, vertices;
         std::vector<size_t> at; // where each face starts
         bool flipped = false; // an older kind of model, whose textures lie bottom up
 
@@ -51,6 +51,7 @@ namespace recolour {
                 else if (c.tag == FAC1) { faces = c.data; }
                 else if (c.tag == ATR1) { attributes = c.data; }
                 else if (c.tag == MAT1) { materials = c.data; }
+                else if (c.tag == VTX1) { vertices = c.data; }
                 else if (c.tag == MODE) { flipped = u16(c.data, 2) == 0x1F4; }
             }
             for (size_t p = 7; at.size() < u16(faces, 0) && p + 2 <= faces.size();) {
@@ -154,6 +155,38 @@ namespace recolour {
                     }
                 }
             }
+        }
+        // How much each texel of the textures is seen, next to nothing where no face shows it: the root of the surface it
+        // covers, so that a few texels on a large face count, and so do a large face's many.
+        template <typename T>
+        std::vector<std::vector<float>> seen(std::vector<T>& textures) const {
+            std::vector<std::vector<float>> area;
+            for (const T& t : textures) {
+                area.emplace_back(t.w * t.h, 0.01f);
+            }
+            for (const Face& f : all) {
+                const T* t = of(f, textures);
+                if (t == nullptr) {
+                    continue;
+                }
+                const auto along = [&](int from, int to, int axis) { // of the edge between two corners
+                    const auto at = [&](int k) { return (float)(int16_t)u16(vertices, 8 + 9 * (size_t)u16(faces, f.at + 2 + 12 * k) + 2 * axis); };
+                    return at(to) - at(from);
+                };
+                float size = 0;
+                for (int n = 1; n < f.corners - 1; n++) {
+                    const float ax = along(0, n, 0), ay = along(0, n, 1), az = along(0, n, 2), bx = along(0, n + 1, 0),
+                        by = along(0, n + 1, 1), bz = along(0, n + 1, 2);
+                    size += std::hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx) / 2;
+                }
+                int count = 0;
+                texels(f, *t, 0, [&](size_t) { count++; });
+                texels(f, *t, 0, [&](size_t i) { area[t - textures.data()][i] += size / count; });
+            }
+            for (std::vector<float>& t : area) {
+                std::ranges::transform(t, t.begin(), [](float a) { return std::sqrt(a); });
+            }
+            return area;
         }
         // A sleeve often shows the very texels the cap does, both being of one colour. For a look that has them differ, such
         // faces, plain ones of that colour, are put on a spot of it that only their own part of the body shows, the nearest

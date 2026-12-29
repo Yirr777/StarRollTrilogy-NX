@@ -498,6 +498,8 @@ the next file read. With none on, nothing is looked at.
   shoes' colour). All four share one red in his textures, and often the very texels, so the meshes tell them apart
   (`src/model_meshes.h`, with the others' caps and shirts): his shoes are the meshes named `ll2_`, and in one model of
   MP2's faces of the body's. Where a shoe and a spine show the same texels, one's faces are put on others of that red.
+  His palettes are full, so the second hue makes the least seen of the near shades give way (`recolour_pixels`), not his
+  soles' orange.
   A flat drawing of all of him has no meshes, so there the reds of its lower part are the shoes. The small reds of the
   portraits and icons stay too. The Yoshis who are not the player: MP1's of other colours, and the one whose tongue is
   the rope of a minigame there. The stone faces.
