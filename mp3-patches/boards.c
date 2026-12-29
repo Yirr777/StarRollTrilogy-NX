@@ -2640,7 +2640,7 @@ static s32 star_lines_on;
 static s32 bank_lines_on;
 static s32 shop_lines_on;
 
-// Party Extras' Quick Bank, Quick Shop and Quick Boo (MP3's patches/skips.c): whether the bank passed is paid with no
+// The options Quick Bank, Quick Shop and Quick Boo (MP3's patches/skips.c): whether the bank passed is paid with no
 // event, whether the shop reached is walked past, and whether a message's box is left out. MP3 hooks its own boards'
 // events and the three functions that open a box; the ones replaced here ask themselves.
 s32 quick_bank(void);

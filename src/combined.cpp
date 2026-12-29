@@ -249,6 +249,7 @@ namespace {
         // minigames (1 to 0x0A) are 2, its 2 vs 2 ones (0x0B to 0x14) 1.
         constexpr int TYPE_4P = 0, TYPE_1V3 = 2, TYPE_2V2 = 1, TYPE_BATTLE = 3, TYPE_DUEL = 4, TYPE_ITEM = 5;
         constexpr int32_t BOARDCALL = 0x47, INSTRUCTIONS = 0x70, RESULTS = 0x71, BATTLE_RESULTS = 0x74;
+        constexpr int32_t PARTY_SETUP = 0x78; // msetup: the character select, and the star with the questions after it
         constexpr int32_t PARTY_END = 0x4F; // boardresult: the bonus Stars and the winner
         constexpr int32_t RESULTS_STAT = 0x12;           // what the instructions leave for a party minigame's results
         constexpr int16_t DUEL_WIN = 10;                 // the winner's bonusCoin (MBKettouResultExec)
@@ -1231,10 +1232,11 @@ namespace {
     // (extra_guests, mp3_extra::Extra), whom MP3 plays as one of its own in another body.
     constexpr int EXTRA = 8, WHO = EXTRA + extra_guests::LOOKS;
     // Their names as MP1's and MP2's tables have room for (7 letters), and in full.
-    const char* const mp3_names[WHO] = { "MARIO", "LUIGI", "PEACH", "YOSHI", "WARIO", "DK", "WALUIGI", "DAISY",
-        "TOAD", "TOAD", "BABY B", "BABY B", "BABY B", "BELLTOP" };
-    const char* const full_names[WHO] = { "MARIO", "LUIGI", "PEACH", "YOSHI", "WARIO", "DK", "WALUIGI", "DAISY",
-        "TOAD", "BATTLE T", "BABY BOWSER", "BABY BOWSER", "BABY BOWSER", "BELLTOP" };
+    constexpr const char* mp3_names[] = { "MARIO", "LUIGI", "PEACH", "YOSHI", "WARIO", "DK", "WALUIGI", "DAISY",
+        "TOAD", "TOAD", "BABY B", "BABY B", "BABY B", "BELLTOP", "TOAD" };
+    constexpr const char* full_names[] = { "MARIO", "LUIGI", "PEACH", "YOSHI", "WARIO", "DK", "WALUIGI", "DAISY",
+        "TOAD", "BATTLE T", "BABY BOWSER", "BABY BOWSER", "BABY BOWSER", "BELLTOP", "TOAD" };
+    static_assert(std::size(mp3_names) == WHO && std::size(full_names) == WHO);
     // The one its name picture says: in full where that is about as wide as WALUIGI, a corner's room.
     const char* picture_name(int who) { return strlen(full_names[who]) > 8 ? mp3_names[who] : full_names[who]; }
     // A name with a small letter after each word's first.
@@ -2926,6 +2928,11 @@ namespace {
             return game ? of_party(rdram, character) : of_board(rdram, character);
         }
 
+        // And in the party's setup (mp3::PARTY_SETUP), where the board isn't picked yet: a bought one, no board's.
+        int of_setup(uint8_t* rdram, int character) {
+            return forced() || bought(rdram, character) ? of_board(rdram, character) : -1;
+        }
+
         // MP2's file system at `fs` in `rom` with Wario's Mystery Land high model again at the ROM's end, his head named
         // as in his other models: where it is, 0 if it can't be made.
         uint32_t append_wario(std::vector<uint8_t>& rom, uint32_t fs) {
@@ -3111,19 +3118,19 @@ namespace {
             return party && (MEM_B(0, mp3::PLAY_MODE) & 2) == 0; // Duel mode's boards are MP3's own
         }
 
-        // MP3's four players in their costumes from here on, `of` each character (-1 none, their own models): their
-        // dirs' places in its DataDirTbl, which DataRead reads a dir's file table by when the dir's place is not the
-        // kept one's. In MP3's RDRAM, as it leaves for another scene.
+        // MP3's four players, or all eight characters where `everybody`, in their costumes from here on, `of` each
+        // character (-1 none, their own models): their dirs' places in its DataDirTbl, which DataRead reads a dir's
+        // file table by when the dir's place is not the kept one's. In MP3's RDRAM, as it leaves for another scene.
         template <typename Of>
-        void dress_mp3(uint8_t* rdram, Of&& of) {
+        void dress_mp3(uint8_t* rdram, bool everybody, Of&& of) {
             constexpr gpr DATA_DIR_MAX = addr(0x800ABFC4), DATA_DIR_TBL = addr(0x800ABFC8);
             static std::array<int, CHARACTERS> worn = { -1, -1, -1, -1, -1, -1, -1, -1 };
             std::array<int, CHARACTERS> wears;
             wears.fill(-1);
             const gpr table = (gpr)(int32_t)MEM_W(0, DATA_DIR_TBL);
             const uint32_t dirs = (uint32_t)MEM_W(0, DATA_DIR_MAX);
-            for (int i = 0; i < 4; i++) {
-                const int c = MEM_B(mp3::CHR, mp3::PLAYERS + i * mp3::PLAYER_SIZE);
+            for (int i = 0; i < (everybody ? CHARACTERS : 4); i++) {
+                const int c = everybody ? i : MEM_B(mp3::CHR, mp3::PLAYERS + i * mp3::PLAYER_SIZE);
                 if (c >= 0 && c < CHARACTERS) {
                     wears[c] = of(c);
                 }
@@ -3151,6 +3158,12 @@ namespace {
                     text.empty() ? "all in their own clothes" : text.c_str());
                 worn = wears;
             }
+        }
+
+        // MP3's party setup: the characters are picked there, and what they wear with them, then stand on the star in
+        // it. So all eight are dressed, and again as a choice changes (combined_dress_setup).
+        void dress_setup(uint8_t* rdram) {
+            dress_mp3(rdram, true, [&](int character) { return of_setup(rdram, character); });
         }
     }
 
@@ -4009,7 +4022,8 @@ namespace {
             return out;
         }
 
-        std::vector<uint8_t> with_head(const std::vector<uint8_t>& form, const std::vector<uint8_t>& guest, const Head& head);
+        std::vector<uint8_t> with_head(const std::vector<uint8_t>& form, const std::vector<uint8_t>& guest, const Head& head,
+            bool their_names = false);
         std::vector<uint8_t> with_driver(const std::vector<uint8_t>& form, const std::vector<uint8_t>& guest,
             const Driver& driver);
         // A Made or Recoloured file: `form` (an MP2 character's, decoded) with `from`'s head and swaps from `model`
@@ -4017,7 +4031,7 @@ namespace {
         // texture is not as expected.
         std::vector<uint8_t> made(std::vector<uint8_t> form, const Source& from, const std::vector<uint8_t>& model) {
             if (from.head) {
-                form = with_head(form, model, *from.head);
+                form = with_head(form, model, *from.head, true);
                 if (form.empty()) {
                     return {};
                 }
@@ -4648,11 +4662,12 @@ namespace {
         // A Made file's head (Head): `form`'s mesh `head.mesh` made `guest`'s GUEST_HEAD (both models decoded), a FORM.
         // The mesh's faces (an object's 5 bytes: 0, u16 its first face, u16 how many) and vertices are each a run of
         // the model's, so the guest's take their place there and what is after them moves. The textures only the head
-        // drew take the guest's first ones, under their own names; one more of the guest's is added. The faces keep
-        // the head's material. Empty if a model is not as expected.
+        // drew take the guest's first ones, under their own names or, for `their_names`, the guest's, by which
+        // src/character_colours.cpp knows whose clothes they are; one more of the guest's is added. The faces keep the
+        // head's material. Empty if a model is not as expected.
         constexpr const char* GUEST_HEAD = "c001_000-atama_2";
         std::vector<uint8_t> with_head(const std::vector<uint8_t>& form, const std::vector<uint8_t>& guest_form,
-            const Head& head) {
+            const Head& head, bool their_names) {
             Car model{ form_chunks(form) }, guest{ form_chunks(guest_form) };
             // A mesh: where in OBJ1 its first face is, its faces' and its vertices' first and count.
             struct Mesh { size_t at = 0, face = 0, faces = 0, vertex = 0, vertices = 0; };
@@ -4718,7 +4733,7 @@ namespace {
                 }
             }
             std::vector<std::string> names = strg_names(strg->data);
-            const std::vector<std::string> their_names = strg_names(their_strg->data);
+            const std::vector<std::string> guest_names = strg_names(their_strg->data);
             std::map<int, int> attribute; // the model's of each of the guest's
             std::vector<Chunk> textures, palettes; // more than the head had
             auto next = old.begin();
@@ -4726,6 +4741,10 @@ namespace {
                 Chunk* texture = guest.chunk("BMP1", rom_u16(their_atr->data, 2 + 13 * k + 10));
                 Chunk* palette = four_bits(texture) ? guest.palette(*texture) : nullptr;
                 if (!palette) {
+                    return {};
+                }
+                const uint16_t name = rom_u16(texture->data, 0), palette_name = rom_u16(palette->data, 0);
+                if (name >= guest_names.size() || palette_name >= guest_names.size()) {
                     return {};
                 }
                 if (next != old.end()) {
@@ -4736,6 +4755,13 @@ namespace {
                         return {};
                     }
                     const uint16_t id = rom_u16(own->data, 0), palette_id = rom_u16(own->data, 9);
+                    if (their_names) {
+                        if (id >= names.size() || palette_id >= names.size()) {
+                            return {};
+                        }
+                        names[id] = guest_names[name];
+                        names[palette_id] = guest_names[palette_name];
+                    }
                     own->data = texture->data;
                     put_u16(&own->data[0], id);
                     put_u16(&own->data[9], palette_id);
@@ -4744,12 +4770,8 @@ namespace {
                     attribute[k] = *next++;
                     continue;
                 }
-                const uint16_t name = rom_u16(texture->data, 0), palette_name = rom_u16(palette->data, 0);
-                if (name >= their_names.size() || palette_name >= their_names.size()) {
-                    return {};
-                }
-                names.push_back(their_names[name]);
-                names.push_back(their_names[palette_name]);
+                names.push_back(guest_names[name]);
+                names.push_back(guest_names[palette_name]);
                 textures.push_back(*texture);
                 put_u16(&textures.back().data[0], (uint16_t)(names.size() - 2));
                 put_u16(&textures.back().data[9], (uint16_t)(names.size() - 1));
@@ -5717,17 +5739,18 @@ namespace {
         using namespace guest_files;
 
         // The colours each is known by, MP3's: what a thing of theirs has most of, what goes with that, their hands, and
-        // what they wear, with what is under it. A thing of one colour has the first, which none of the others has:
-        // Toad's is the white of his cap (its spots are Mario's red), Baby Bowser's his shell, darker than Luigi's green.
+        // what they wear, with what is under it. A thing of one colour has the first, which nobody else in a party has:
+        // Toad's is the white of his cap (only one of the two can play), Baby Bowser's his shell, darker than Luigi's green.
         enum Colour : uint8_t { MAIN, SECOND, SKIN, BODY, SHIRT, COLOURS };
         struct Shade { float hue, saturation, value; };
         constexpr Shade SHADES[extra_guests::LOOKS][COLOURS] = {
-            { { 220, 0.04f, 1.0f }, { 0, 0.95f, 0.9f }, { 24, 0.42f, 0.95f }, { 228, 0.95f, 0.9f }, { 220, 0.04f, 0.95f } },
+            { { 220, 0.04f, 1.0f }, { 220, 0.95f, 0.9f }, { 24, 0.42f, 0.95f }, { 228, 0.95f, 0.9f }, { 220, 0.04f, 0.95f } },
             { { 166, 0.85f, 0.95f }, { 18, 0.9f, 0.97f }, { 24, 0.42f, 0.95f }, { 18, 0.9f, 0.95f }, { 22, 0.6f, 1.0f } },
             { { 128, 0.9f, 0.5f }, { 40, 0.85f, 0.95f }, { 40, 0.8f, 0.95f }, { 128, 0.9f, 0.5f }, { 40, 0.85f, 0.95f } },
             { { 354, 0.9f, 0.55f }, { 40, 0.85f, 0.95f }, { 40, 0.8f, 0.95f }, { 354, 0.9f, 0.55f }, { 40, 0.85f, 0.95f } },
             { { 222, 0.85f, 0.7f }, { 40, 0.85f, 0.95f }, { 40, 0.8f, 0.95f }, { 222, 0.85f, 0.7f }, { 40, 0.85f, 0.95f } },
             { { 52, 0.88f, 0.95f }, { 343, 0.9f, 0.8f }, { 30, 0.35f, 0.95f }, { 343, 0.9f, 0.8f }, { 30, 0.35f, 0.95f } },
+            { { 220, 0.04f, 1.0f }, { 46, 0.95f, 0.95f }, { 24, 0.42f, 0.95f }, { 228, 0.95f, 0.9f }, { 220, 0.04f, 0.95f } },
         };
 
         // The colours of a texture (guest_files' number of it; -1 the model's own, COL1; a picture has the one, 0) from
@@ -12040,6 +12063,15 @@ void combined_boot_guests(uint8_t* rdram) {
 #endif
 }
 
+// MP3's party setup with the characters in what they were just given to wear, at each of MP3's pad flushes
+// (src/online.cpp's __wrap_mp_netplay_flush): the choice and the star after it are one scene, which MP3 doesn't leave
+// between them. On MP3's main thread, at the same match frame on every PC.
+void combined_dress_setup(uint8_t* rdram) {
+    if ((int32_t)MEM_W(0, mp3::OMOVL) == mp3::PARTY_SETUP) {
+        party_costumes::dress_setup(rdram);
+    }
+}
+
 // The program's own files a game reads, for an online match's save (src/online.cpp: the engine sends them after the
 // host's save): the guests' minigame records ("R MP2 1 4950" a line) and the room's played list ("P MP2 0x25", MP3's
 // found online too, which its save may not have yet), and the guest boards' records ("B mp2-horror-land 3 1 0 0 2 0 0 0 0",
@@ -12161,10 +12193,14 @@ extern "C" void __wrap_mp_survey_goto(uint8_t* rdram, gpr* overlay, gpr* event, 
             (int)from, (int)*overlay, (int)*event, (int)*stat, (int16_t)MEM_H(0, mp3::OMOVLHISIDX));
     }
     mp3_unlocks(rdram);
-    const bool costumes = room_game == 0 && party_costumes::in_party(rdram, (int32_t)*overlay);
-    party_costumes::dress_mp3(rdram, [&](int character) {
-        return costumes ? party_costumes::of_mp3_scene(rdram, (int32_t)*overlay, character) : -1;
-    });
+    if ((int32_t)*overlay == mp3::PARTY_SETUP) {
+        party_costumes::dress_setup(rdram);
+    } else {
+        const bool costumes = room_game == 0 && party_costumes::in_party(rdram, (int32_t)*overlay);
+        party_costumes::dress_mp3(rdram, false, [&](int character) {
+            return costumes ? party_costumes::of_mp3_scene(rdram, (int32_t)*overlay, character) : -1;
+        });
+    }
     if (room_game != 0) {
         const int32_t to = (int32_t)*overlay;
         if (from == MP3_MGENTER && (to == mp3::INSTRUCTIONS || (to >= 0x01 && to <= 0x46))) {

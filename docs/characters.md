@@ -349,7 +349,8 @@ own. `src/extra_guests.cpp` makes what the two games need from MP3's ROM as the 
 
 - A body: MP3's own model of theirs, its head's and body's meshes and its face's texture renamed to what MP2 or MP1
   looks a part up by, and its textures' names marked with the look, as a game keeps one texture of each name and Baby
-  Bowser's three colours share theirs. Toad's two looks share a body, as Baby Bowser's three do: `BODIES`.
+  Bowser's three colours share theirs. Toad's three looks share a body, as Baby Bowser's three do: `BODIES`. The names
+  of a look MP3 dyes (the blue and the yellow Toad, the red and the blue Baby Bowser) have another first letter there.
   A model has a movement of its own, to stand in where a scene asks for none (MP2's ending); Belltop's has none in MP3,
   so his is Mario's, made over.
 - Movements: MP3 has only its own for them, so each of Mario's in MP2 and in MP1 is made over for the body
@@ -369,7 +370,7 @@ players, Day at the Races' bubbles, Bobsled Run's push and jump, Dizzy Dancing's
 Mecha-Marathon's winding up; in MP1 also Mario Bandstand's faces and Shy Guy Says' flags, hung on the extra's own hands.
 
 What is only in a character's colours or shape is the extra's own too, by one recipe each (`extra_pieces`, in
-`src/combined.cpp`), so all six looks are told apart in every minigame as on a board:
+`src/combined.cpp`), so all seven looks are told apart in every minigame as on a board:
 
 - Riders, drivers and dolls are MP3's model of theirs, posed as Mario's file has him (`piece` and `doll` in
   `src/extra_guests.cpp`): Bobsled Run's seated riders in both games, Sky Pilots' pilots, Speed Hockey's drivers with
@@ -380,8 +381,9 @@ What is only in a character's colours or shape is the extra's own too, by one re
   model's; under Torpedo Targets' glass it is about two thirds of its size (`SUB`, `OTHER_SUB`), as it would come out of it.
   A pin and a shell are made from each slot's own file, where the minigame looks its parts up by the slot's
   names.
-- The colours (`SHADES`): Toad white with red, the other Toad turquoise with orange, the Baby Bowsers their shell's
-  green, red or blue with orange, Belltop yellow with crimson. Sneak 'n' Snore's barrels have a stencil of each body
+- The colours (`SHADES`): Toad white with blue or with yellow, Battle T turquoise with orange, the Baby Bowsers their
+  shell's green, red or blue with orange, Belltop yellow with crimson. A thing of one colour is white for both the blue
+  and the yellow Toad: they have one square on the character select, so only one of them is in a party. Sneak 'n' Snore's barrels have a stencil of each body
   (`STENCILS`: a mushroom, a horned head, a hat with a 7), as MP2's have its characters' marks.
 
 MP1 and MP2 keep one texture of each name, so what is painted is renamed with the look's number.
@@ -477,7 +479,7 @@ bank's board outfits (docs/boards.md) go the same way, from MP2's own model of t
 ## The characters' colours
 
 The coin bank sells ten colours for Yoshi (issue 556, `docs/decisions.md`, 89) and five for each of the other seven
-(issue 669, 109); the shop is in `docs/menus.md`. This part is Yoshi's, and how all of them get on; the others' is after it. The one
+(issue 669, 111); the shop is in `docs/menus.md`. This part is Yoshi's, and how all of them get on; the others' is after it. The one
 put on is his in all three games, in every scene, whatever Costumes in Minigames says. No scene knows of it: each game
 unpacks every file it reads from its ROM in one function (`DecodeData` in MP2 and MP3, `DecodeFile` in MP1), and a patch
 of that (`mp1-patches/character_colours.c` and its fellows) hands the unpacked file to `combined_character_file(file,
@@ -779,7 +781,7 @@ eyes, moustache and grin where Luigi's mesh puts its own features, not his (#221
 (8 0xA0, for Bobsled Run, Shell Shocked and Magnet Carta) or his low one (8 0xA2, for Filet Relay and Torpedo Targets,
 whose heads are of the low models' detail), with its textures. In the made file the head's faces give way to MP3's and
 its vertices too, the later faces' and objects' numbers moved along; the head's own textures become MP3's first ones,
-in their names, and those MP3's head has more of are added after the last. Nothing else in these files draws of the
+in MP3's names (a character's colours go by them), and those MP3's head has more of are added after the last. Nothing else in these files draws of the
 head's textures. A `Head` says where the head goes in the mesh's own space: the size, the pitch in degrees and the
 offset between Luigi's head there and the same head in his MP2 player model (3 0xD1, 0xD3), found by a least squares
 fit of the two (the vertices match to about 2 units of a head 60 high). The size is that times 1.2, the scale MP3's
