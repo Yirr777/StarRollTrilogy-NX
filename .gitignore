@@ -5,3 +5,6 @@ roms/
 *.n64
 *.v64
 __pycache__/
+build-switch/
+build-forwarder/
+dist/

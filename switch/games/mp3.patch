@@ -1,0 +1,377 @@
+diff --git a/.gitignore b/.gitignore
+index c14bdaf..01626bd 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -32,3 +32,6 @@ __pycache__/
+ /mods/
+ /*.log
+ /*.bak
++
++# Switch release output
++/dist/
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 002e9a2..13ba540 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -15,6 +15,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
+ set(CMAKE_CXX_EXTENSIONS OFF)
+ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+ 
++# Nintendo Switch (devkitPro's toolchain; switch/build.sh): host tools, NVK and libnx (switch/switch.cmake).
++if (NINTENDO_SWITCH)
++    include(${MP_SWITCH_DIR}/switch.cmake)
++endif()
++
+ if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
+     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-everything /W4")
+ endif()
+@@ -93,8 +98,11 @@ endif()
+ # are built on, with its patches/ applied, if tools/build_n64recomp.sh hasn't already. The desktop build takes them too:
+ # the code the patched N64Recomp writes uses the patched recomp.h (RECOMP_TAIL_CALL), and the web support in them is
+ # behind __EMSCRIPTEN__.
+-include(${CMAKE_SOURCE_DIR}/lib/N64Recomp-browser/patches/apply.cmake)
+-n64recomp_browser_apply_patches(${CMAKE_SOURCE_DIR}/lib)
++# switch/build.sh applies them itself: apply.cmake's git calls break on a checkout reached through a link.
++if (NOT NINTENDO_SWITCH)
++    include(${CMAKE_SOURCE_DIR}/lib/N64Recomp-browser/patches/apply.cmake)
++    n64recomp_browser_apply_patches(${CMAKE_SOURCE_DIR}/lib)
++endif()
+ 
+ # The engine draws a frame in several RSP tasks (one a camera, the board's sprites and text in a later one), which RT64
+ # interpolates as one game frame with RT64_GAME_FRAME_WORKLOADS, on with Emscripten and here on the desktop too: each
+@@ -123,8 +131,9 @@ set(RECOMPINPUT_PADS_IN_ORDER ON)
+ # A Fast-Forward button to hold, bound on the Controls tab with the game's own (RecompFrontend-web's option; the
+ # engine's src/fast_forward.cpp runs the game faster while it is held).
+ set(RECOMPINPUT_FAST_FORWARD ON)
+-# And Rewind, Save State and Load State (the engine's src/rewind.cpp), which the web's stacks don't allow.
+-if (NOT EMSCRIPTEN)
++# And Rewind, Save State and Load State (the engine's src/rewind.cpp), which the web's stacks don't allow, nor the
++# Switch's (the runtime's coroutines are x86-64 only).
++if (NOT EMSCRIPTEN AND NOT NINTENDO_SWITCH)
+     set(RECOMPINPUT_REWIND ON)
+ endif()
+ # The engine draws black over a 4:3 scene's sides (its wipe module, at each frame's end) under an extended scissor
+@@ -253,10 +262,13 @@ if (MP_PATCHES)
+     # The recompiler runs where the build does: for the page that is tools/recompile.sh's native N64Recomp, not the
+     # runtime's target, which Emscripten would build for the browser.
+     if (EMSCRIPTEN)
+-        set(MP_N64RECOMP ${CMAKE_SOURCE_DIR}/build/n64recomp/N64Recomp)
++        set(MP_N64RECOMP ${MP_HOST_N64RECOMP})
+         # The patches call the game's functions: undeclared, a call links to a trap in WebAssembly.
+         target_compile_options(PatchesLib PRIVATE -Werror=implicit-function-declaration
+             "SHELL:-include ${CMAKE_SOURCE_DIR}/RecompiledFuncs/funcs.h")
++    elseif (NINTENDO_SWITCH)
++        # The Switch build cross-compiles too: switch/build.sh builds N64Recomp for the host there.
++        set(MP_N64RECOMP ${MP_HOST_N64RECOMP})
+     else()
+         set(MP_N64RECOMP N64RecompCLI)
+     endif()
+@@ -333,7 +345,7 @@ target_sources(MarioParty3Recompiled PRIVATE ${MP_NETPLAY_SOURCES})
+ target_include_directories(MarioParty3Recompiled PRIVATE ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay)
+ if (WIN32)
+     target_link_libraries(MarioParty3Recompiled PRIVATE ws2_32 winhttp)
+-elseif (NOT EMSCRIPTEN)
++elseif (NOT EMSCRIPTEN AND NOT NINTENDO_SWITCH)
+     target_link_libraries(MarioParty3Recompiled PRIVATE ${CMAKE_DL_LIBS})  # libcurl, loaded for the room code mailbox
+ endif()
+ if (MP_PATCHES)
+@@ -487,7 +499,7 @@ set(DXC_CS_OPTS "${DXC_COMMON_OPTS}" "-E" "CSMain" "-T cs_6_0")
+ set(DXC_GS_OPTS "${DXC_COMMON_OPTS}" "-E" "GSMain" "-T gs_6_0")
+ set(DXC_RT_OPTS "${DXC_COMMON_OPTS}" "-D" "RT_SHADER" "-T" "lib_6_3" "-fspv-target-env=vulkan1.1spirv1.4" "-fspv-extension=SPV_KHR_ray_tracing" "-fspv-extension=SPV_EXT_descriptor_indexing")
+ 
+-if (CMAKE_HOST_WIN32)
++if (CMAKE_HOST_WIN32 OR CMAKE_HOST_SYSTEM_NAME MATCHES "Windows|MSYS|MINGW")  # MSYS: the Switch build (switch/build.sh)
+     set(DXC "${PROJECT_SOURCE_DIR}/lib/rt64/src/contrib/dxc/bin/x64/dxc.exe")
+ elseif (CMAKE_HOST_APPLE)
+     # Apple's binary is universal, so it'll work on both x86_64 and arm64
+@@ -532,6 +544,8 @@ if (EMSCRIPTEN)
+         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/recompcontrollerdb.txt@/recompcontrollerdb.txt"
+         # The online game check's code for this program: two pages of other builds never share a room.
+         -Wl,--build-id)
++elseif (NINTENDO_SWITCH)
++    include(${MP_SWITCH_DIR}/switch_post.cmake)
+ else()
+     target_link_libraries(MarioParty3Recompiled PRIVATE nfd)
+ endif()
+diff --git a/src/game/config.cpp b/src/game/config.cpp
+index c7ce310..2c29e91 100644
+--- a/src/game/config.cpp
++++ b/src/game/config.cpp
+@@ -25,6 +25,15 @@
+ #include "../../lib/mario-party-engine/src/texture_filter.h"
+ #include "../../lib/mario-party-engine/src/window_text.h"
+ #include "marioparty3.h"
++
++#if defined(__SWITCH__)
++void nx_input_set_bindings(); // switch/src/nx_input.cpp
++void nx_options_add(recomp::config::Config& general, recomp::config::Config& graphics); // switch/src/nx_options.cpp
++void nx_textures_add_options(recomp::config::Config& general, recomp::config::Config& graphics); // nx_textures.cpp
++void nx_update_add_option(recomp::config::Config& general); // nx_update.cpp
++void nx_language_add_option(recomp::config::Config& general); // nx_language.cpp
++void nx_fps_add_option(recomp::config::Config& graphics); // nx_fps.cpp
++#endif
+ #include "party_extras.h"
+ #include "skips.h"
+ 
+@@ -56,8 +65,14 @@ void marioparty::init_config() {
+ 
+     recompui::config::GeneralTabOptions general_options{};
+     general_options.has_rumble_strength = true;
++#if defined(__SWITCH__)
++    // No gyro aiming nor mouse on the console.
++    general_options.has_gyro_sensitivity = false;
++    general_options.has_mouse_sensitivity = false;
++#else
+     general_options.has_gyro_sensitivity = true;
+     general_options.has_mouse_sensitivity = true;
++#endif
+     recomp::config::Config& general = recompui::config::create_general_tab(general_options);
+     mp_board_options::add(general);
+     mp_character_models::add(general);
+@@ -67,10 +82,26 @@ void marioparty::init_config() {
+     mp3_skips::add(general);
+     mp3_party_extras::add(general);
+     mp_default_controls::set();
++#if defined(__SWITCH__)
++    // After the engine's defaults, which would otherwise put the game's B and the menus' Back on the right face button.
++    nx_input_set_bindings();
++#endif
+     recompui::config::create_controls_tab();
+     recomp::config::Config& graphics = recompui::config::create_graphics_tab();
+     mp_texture_filter::default_nearest(graphics);
+     mp_input_lag::add(graphics);
++#if defined(__SWITCH__)
++    // The tabs live in a vector that creating the controls and graphics tabs grows: `general` above may point at its
++    // old storage by now, so it is looked up again.
++    {
++        recomp::config::Config& general_now = recompui::config::get_general_config();
++        nx_options_add(general_now, graphics);
++        nx_textures_add_options(general_now, graphics);
++        nx_update_add_option(general_now);
++        nx_language_add_option(general_now);
++        nx_fps_add_option(graphics);
++    }
++#endif
+     mp_console_grain::add(graphics);
+     mp_background_colors::add(graphics);
+     graphics.add_enum_option(
+diff --git a/src/main/main.cpp b/src/main/main.cpp
+index e8e8e7a..3b7f48c 100644
+--- a/src/main/main.cpp
++++ b/src/main/main.cpp
+@@ -12,8 +12,13 @@
+ #include <stdexcept>
+ #include <cinttypes>
+ #include <filesystem>
++#include <atomic>
++#include <chrono>
+ 
+-#ifndef __EMSCRIPTEN__
++#if defined(__SWITCH__)
++// libnx's default window (switch.h's names would clash with the game's: only this one is needed).
++extern "C" struct NWindow* nwindowGetDefault(void);
++#elif !defined(__EMSCRIPTEN__)
+ #include "nfd.h" // a browser has no native file dialogs; RecompFrontend asks the page instead
+ #endif
+ 
+@@ -90,6 +95,10 @@ ultramodern::gfx_callbacks_t::gfx_data_t create_gfx() {
+     // Emscripten's SDL2 is built without haptics, and asking for them there fails the whole call, gamepads with it.
+ #ifdef __EMSCRIPTEN__
+     const Uint32 sdl_subsystems = SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK;
++#elif defined(__SWITCH__)
++    // On Switch RT64 draws on the console's NWindow through NVK (create_window): SDL's video would take that window for
++    // EGL, so SDL gives input only.
++    const Uint32 sdl_subsystems = SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK | SDL_INIT_HAPTIC;
+ #else
+     const Uint32 sdl_subsystems = SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK | SDL_INIT_HAPTIC;
+ #endif
+@@ -131,6 +140,11 @@ static int window_height = 1200;
+ static bool window_size_given = false;
+ 
+ ultramodern::renderer::WindowHandle create_window(ultramodern::gfx_callbacks_t::gfx_data_t) {
++#if defined(__SWITCH__)
++    // No SDL window (SDL_Init above): RT64 takes libnx's default NWindow, the screen, through VK_NN_vi_surface.
++    window = nullptr;
++    return nwindowGetDefault();
++#else
+     uint32_t flags = SDL_WINDOW_RESIZABLE;
+ 
+ #if defined(__APPLE__)
+@@ -173,6 +187,7 @@ ultramodern::renderer::WindowHandle create_window(ultramodern::gfx_callbacks_t::
+ #else
+     static_assert(false && "Unimplemented");
+ #endif
++#endif // __SWITCH__
+ }
+ 
+ void update_gfx(void*) {
+@@ -216,8 +231,39 @@ static void queue_audio(const float* samples, uint32_t byte_count) {
+ }
+ #endif
+ 
++#if defined(__SWITCH__)
++// Switch: every 2 s, how many frames a second the game made (its sample rate when it keeps up), the least and most
++// queued and how often the queue ran dry, and the audio microcode's time, to tell a slow game from a short buffer.
++static std::atomic<uint64_t> asp_ns_total{0};
++static std::atomic<uint32_t> asp_tasks{0};
++static void audio_perf(size_t sample_count, uint64_t queued_us) {
++    using clk = std::chrono::steady_clock;
++    static clk::time_point start = clk::now();
++    static uint64_t frames = 0, min_us = UINT64_MAX, max_us = 0;
++    static uint32_t dry = 0, calls = 0;
++    frames += sample_count / input_channels;
++    calls++;
++    if (queued_us < min_us) min_us = queued_us;
++    if (queued_us > max_us) max_us = queued_us;
++    if (queued_us == 0) dry++;
++    double secs = std::chrono::duration<double>(clk::now() - start).count();
++    if (secs >= 2.0) {
++        uint32_t tasks = asp_tasks.exchange(0);
++        uint64_t ns = asp_ns_total.exchange(0);
++        printf("[audio] made %.0f Hz of %u | buffers %.1f/s | queued %llu-%llu us | dry %u | asp %.2f ms x %.1f/s\n",
++            frames / secs, sample_rate, calls / secs, (unsigned long long)min_us, (unsigned long long)max_us, dry,
++            tasks ? ns / 1e6 / tasks : 0.0, tasks / secs);
++        start = clk::now();
++        frames = 0; min_us = UINT64_MAX; max_us = 0; dry = 0; calls = 0;
++    }
++}
++#endif
++
+ void queue_samples(int16_t* audio_data, size_t sample_count) {
+     uint64_t cur_queued_microseconds = get_queued_audio_bytes() / (output_channels * sizeof(float)) * 1000000 / output_sample_rate;
++#if defined(__SWITCH__)
++    audio_perf(sample_count, cur_queued_microseconds);
++#endif
+ 
+     static std::vector<float> swap_buffer;
+     static std::array<float, duplicated_input_frames * input_channels> duplicated_sample_buffer;
+@@ -314,7 +360,11 @@ void reset_audio(uint32_t output_freq) {
+         .format = AUDIO_F32,
+         .channels = (Uint8)output_channels,
+         .silence = 0,
++#if defined(__SWITCH__)
++        .samples = 0x400, // the Switch's audio renderer broke up with 256-frame buffers
++#else
+         .samples = 0x100, // small, for the latency of SDL's own buffering
++#endif
+         .padding = 0,
+         .size = 0,
+         .callback = nullptr,
+@@ -338,7 +388,17 @@ extern RspUcodeFunc n_aspMain_run;
+ RspUcodeFunc* get_rsp_microcode(const OSTask* task) {
+     switch (task->t.type) {
+     case M_AUDTASK:
++#if defined(__SWITCH__)
++        return [](uint8_t* rdram, uint32_t ucode_addr) {
++            auto t0 = std::chrono::steady_clock::now();
++            RspExitReason r = n_aspMain_run(rdram, ucode_addr);
++            asp_ns_total += std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
++            asp_tasks++;
++            return r;
++        };
++#else
+         return n_aspMain_run;
++#endif
+     default:
+         fprintf(stderr, "Unknown task: %" PRIu32 "\n", task->t.type);
+         return nullptr;
+@@ -347,6 +407,10 @@ RspUcodeFunc* get_rsp_microcode(const OSTask* task) {
+ 
+ extern "C" void recomp_entrypoint(uint8_t* rdram, recomp_context* ctx);
+ gpr get_entrypoint_address();
++#if defined(__SWITCH__)
++// The European ROM's German and French messages, added to the ROM before the game starts (switch/src/nx_language.cpp).
++void nx_game_on_init(uint8_t* rdram, recomp_context* ctx); // nx_glyphs.cpp: the languages, then the button glyphs
++#endif
+ 
+ std::vector<recomp::GameEntry> supported_games = {
+     {
+@@ -362,6 +426,9 @@ std::vector<recomp::GameEntry> supported_games = {
+         .is_enabled = true,
+         .entrypoint_address = get_entrypoint_address(),
+         .entrypoint = recomp_entrypoint,
++#if defined(__SWITCH__)
++        .on_init_callback = nx_game_on_init,
++#endif
+     },
+ };
+ 
+@@ -419,10 +486,18 @@ static std::string game_thread_name(const OSThread* t) {
+ 
+ // --boot (development): start the game on the launcher's first frame, as its Start Game option does, so a run
+ // needs nobody at the window. Needs the ROM already stored.
++// On Switch the game always starts that way, as Party Board NX (MP4) does: the launcher shows only while no ROM is stored
++// (to load one), or with SHOW_LAUNCHER=1 in env.txt (nx_platform.cpp). Settings are in game, on -.
+ static bool autoboot = false;
+ 
+ void on_launcher_update(recompui::LauncherMenu*) {
+     static bool done = false;
++#if defined(__SWITCH__)
++    const char* show_launcher = getenv("SHOW_LAUNCHER");
++    if (show_launcher == nullptr || strcmp(show_launcher, "1") != 0) {
++        autoboot = true;
++    }
++#endif
+     if (!autoboot || done) {
+         return;
+     }
+@@ -446,7 +521,9 @@ static void add_start_menu_options(recompui::GameOptionsMenu* menu, const recomp
+     menu->add_setup_controls_option();
+     menu->add_settings_option();
+ #ifndef __EMSCRIPTEN__
+-    menu->add_mods_option();
++#ifndef __SWITCH__
++    menu->add_mods_option();  // Switch: no native code mods (librecomp's mods.cpp)
++#endif
+     menu->add_exit_option();
+ #endif
+ }
+@@ -470,6 +547,13 @@ void reorder_texture_pack(recomp::mods::ModContext&) {
+     recompui::renderer::trigger_texture_pack_update();
+ }
+ 
++#if defined(__SWITCH__)
++void nx_input_poll();
++bool nx_input_get(int controller_num, uint16_t* buttons, float* x, float* y);
++void nx_input_rumble(int controller_num, bool on);
++
++#endif
++
+ int main(int argc, char** argv) {
+     for (int i = 1; i < argc; i++) {
+         if (strcmp(argv[i], "--boot") == 0) {
+@@ -519,7 +603,7 @@ int main(int argc, char** argv) {
+     SDL_setenv("SDL_AUDIODRIVER", "wasapi", false);
+ #endif
+ 
+-#ifndef __EMSCRIPTEN__
++#if !defined(__EMSCRIPTEN__) && !defined(__SWITCH__)
+     NFD_Init();
+ #endif
+ 
+@@ -603,9 +687,16 @@ int main(int argc, char** argv) {
+     };
+ 
+     ultramodern::input::callbacks_t input_callbacks{
++#if defined(__SWITCH__)
++        // switch/src/nx_input.cpp: the GameCube controller and the system's controller screen, around the same calls.
++        .poll_input = nx_input_poll,
++        .get_input = nx_input_get,
++        .set_rumble = nx_input_rumble,
++#else
+         .poll_input = recompinput::poll_inputs,
+         .get_input = recompinput::profiles::get_n64_input,
+         .set_rumble = recompinput::set_rumble,
++#endif
+         .get_connected_device_info = get_connected_device_info,
+     };
+ 
+@@ -645,7 +736,7 @@ int main(int argc, char** argv) {
+     cfg.threads_callbacks = { .get_game_thread_name = game_thread_name };
+     recomp::start(cfg);
+ 
+-#ifndef __EMSCRIPTEN__
++#if !defined(__EMSCRIPTEN__) && !defined(__SWITCH__)
+     NFD_Quit();
+ #endif
+ 

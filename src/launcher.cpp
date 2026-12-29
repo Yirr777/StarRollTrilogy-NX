@@ -5,6 +5,7 @@
 // big-endian first, as MP3's own check does) and kept in the config folder as <game id>.z64, where MP3 keeps its
 // own; a later start asks for nothing. What is refused, and why, is said in the launcher itself: no message box,
 // which on Windows opens behind the game's window and stops its drawing until it is found.
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -310,6 +311,44 @@ namespace combined_roms {
 
         Launcher launcher;
     }
+
+#if defined(__SWITCH__)
+    // Star Roll Trilogy: Horizon has no file dialogs. Every N64 ROM in the program's folder, where the player copies the
+    // three, is taken as Load ROMs takes the ones picked: identified by its contents and kept, MP3's by its own store.
+    // Called once as the launcher first draws, before the game boots by itself; true when all three are in.
+    bool switch_take_roms() {
+        std::error_code ec;
+        for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::current_path(ec), ec)) {
+            std::string ext = entry.path().extension().string();
+            for (char& c : ext) {
+                c = (char)std::tolower((unsigned char)c);
+            }
+            if (!entry.is_regular_file(ec) || (ext != ".z64" && ext != ".n64" && ext != ".v64") ||
+                entry.file_size(ec) > 64u * 1024 * 1024) {
+                continue;
+            }
+            std::vector<uint8_t> rom = read_file(entry.path());
+            Game game;
+            if (identify(rom, game) != Read::Good || stored_valid(game)) {
+                continue;
+            }
+            std::filesystem::create_directories(recomp::get_config_path(), ec);
+            bool stored;
+            if (game == MP3) {
+                stored = recomp::select_rom(entry.path(), infos[MP3].game_id) == recomp::RomValidationError::Good;
+            } else {
+                std::ofstream out(stored_path(game), std::ios::binary);
+                out.write(reinterpret_cast<const char*>(rom.data()), std::streamsize(rom.size()));
+                stored = out.good();
+            }
+            printf("[trilogy] %s: %s %s\n", infos[game].display_name, file_name(entry.path()).c_str(),
+                stored ? "taken" : "could not be kept");
+        }
+        const bool all = stored_valid(MP3) && stored_valid(MP2) && stored_valid(MP1);
+        printf("[trilogy] ROMs: %s\n", all ? "all three in" : "some missing, the launcher says which");
+        return all;
+    }
+#endif
 }
 
 void combined_launcher_options(recompui::GameOptionsMenu* menu, const recomp::GameEntry& game) {

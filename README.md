@@ -1,3 +1,60 @@
+<p align="center"><img src="switch/art/banner.png" alt="Star Roll Trilogy"></p>
+
+# Star Roll Trilogy
+
+*Mario Party*, *Mario Party 2* and *Mario Party 3* (N64, USA) in one, as native Nintendo Switch homebrew: a fork of
+[n64hub/mario-party-trinity-recomp](https://github.com/n64hub/mario-party-trinity-recomp) built for the Switch with
+devkitPro, drawn by RT64 on Mesa's NVK Vulkan driver. Mario Party 3's party, with Mario Party 1's and 2's boards and
+minigames, every game's code recompiled into the one program. The end goal of a series of Switch ports of the N64 Mario
+Party games: [Star Roll](https://github.com/Yirr777/StarRoll-NX) (1), [Star Roll 2](https://github.com/Yirr777/StarRoll2-NX)
+and [Star Roll 3](https://github.com/Yirr777/StarRoll3-NX). Same family as
+[PartyBoard-NX](https://github.com/Yirr777/PartyBoard-NX) (Mario Party 4).
+
+> **Made with AI.** The Switch port, like the project it comes from, was written by AI agents (Claude), directed and
+> play-tested on real hardware by a person.
+
+**Nothing of Nintendo's here.** The repo holds no ROM, no game asset, no Nintendo logo or character art, and no
+code recompiled from a ROM; the icon and banner are original drawings (`switch/art/`). You supply your own USA ROMs of
+all three games. The [releases](https://github.com/Yirr777/StarRollTrilogy-NX/releases) have the `.nro`, as other N64
+recompilations' Switch ports do: the program with the games' code recompiled into it, and no game data.
+
+## How it is put together on the Switch
+
+As on Linux (`tools/build.sh`), with devkitA64's binutils: Mario Party 2 and Mario Party 1 are each built for the Switch
+(their game code only, not their `main.cpp`) and linked into one object whose own names are made local
+(`aarch64-none-elf-ld -r`, `objcopy --localize-symbols`), and Mario Party 3 is built with `cmake/inject.cmake` and those
+two objects into `starrolltrilogy.nro` ([switch/build.sh](switch/build.sh)).
+
+- The three games pin the same runtime (N64ModernRuntime, RecompFrontend, RT64), so the Switch patches
+  ([switch/patches/](switch/patches/)) are the same for all three; each game's own Switch changes are in
+  [switch/games/](switch/games/), and Trinity's runtime patches as they go on after the Switch ones in
+  [switch/runtime/](switch/runtime/).
+- The Switch layer ([switch/src/](switch/src/)) is Star Roll 3's: NSO controls, the GameCube controller, button prompt
+  glyphs, Mario Party 3's European languages, power profiles, shader cache, HD textures, video capture and the update
+  check. While a guest game's memory is in place it leaves Mario Party 3's addresses alone.
+- Horizon has no file dialogs: every N64 ROM in the program's folder is recognised by its contents at start
+  (`src/launcher.cpp`, `switch_take_roms`), and the launcher shows only when one is missing.
+
+## Building for Switch
+
+You need devkitPro (devkitA64, libnx, the switch portlibs) under MSYS2, the toolchain the PC build needs for the games'
+`patches/` (a clang with a MIPS backend and ld.lld), the Switch Mesa build (mesa-switch / NVK), and the three ROMs at
+`roms/marioparty.us.z64`, `roms/marioparty2.us.z64` and `roms/marioparty3.us.z64`.
+
+```sh
+./switch/build.sh    # patches, recompiles the three games, builds build-switch/mp3/starrolltrilogy.nro
+./switch/package.sh  # sd:/switch/starrolltrilogy/ layout zipped in dist/ (no ROM)
+```
+
+[switch/README-SD.txt](switch/README-SD.txt) is the player's guide that goes on the SD card.
+
+Star Roll Trilogy is an unofficial fan project, not affiliated with or endorsed by Nintendo; Mario Party is Nintendo's
+trademark. The repository holds no code recompiled from the ROMs; the releases' `.nro` does, and no ROM or game data.
+
+---
+
+*The upstream project's README follows.*
+
 # Mario Party Trinity: Recompiled
 
 > **Made with AI.** Almost all of the code, documentation and tests in this repo were written by AI agents

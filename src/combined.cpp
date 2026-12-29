@@ -10661,6 +10661,15 @@ namespace {
     }
 }
 
+#if defined(__SWITCH__)
+// Star Roll Trilogy's Switch layer (switch/src/): whether a guest's RDRAM is the one the game thread runs on, booting or
+// playing, when MP3's own addresses (its message archives, its fonts) mean nothing there.
+bool combined_guest_running() {
+    return mp2_state == Guest::Booting || mp2_state == Guest::Playing || mp1_state == Guest::Booting ||
+        mp1_state == Guest::Playing;
+}
+#endif
+
 // src/boards.cpp's: every costume's models in MP3's image of the ROMs (guest_dirs::board_costumes).
 CombinedCostumeFiles combined_mp2_board_costumes(std::vector<uint8_t>& rom, uint32_t fs) {
     return guest_dirs::board_costumes(rom, fs);

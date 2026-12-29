@@ -1,0 +1,18 @@
+diff --git a/include/recomp.h b/include/recomp.h
+index 50a41dc..be07f46 100644
+--- a/include/recomp.h
++++ b/include/recomp.h
+@@ -27,7 +27,13 @@
+     // Use GCC's attribute for disabling inter-procedural optimizations. Also enable the rounding-math compiler flag to disable
+     // constant folding so that arithmetic respects the floating point environment. This is needed because gcc doesn't implement
+     // any FENV_ACCESS pragma.
++    #if defined(__SWITCH__) && !defined(RECOMP_FUNC_STRONG)
++    // Weak, as with clang, so that a patch's function (built with RECOMP_FUNC_STRONG, the Switch port's
++    // switch_post.cmake) takes the place of the original when linking.
++    #define RECOMP_FUNC __attribute__((weak, noipa, optimize("rounding-math")))
++    #else
+     #define RECOMP_FUNC __attribute__((noipa, optimize("rounding-math")))
++    #endif
+ 
+     // There's no FENV_ACCESS pragma in gcc, so this can be empty.
+     #define SET_FENV_ACCESS()

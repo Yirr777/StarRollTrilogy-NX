@@ -1,0 +1,126 @@
+diff --git a/plume_render_interface_types.h b/plume_render_interface_types.h
+index b352bb6..2f6743c 100644
+--- a/plume_render_interface_types.h
++++ b/plume_render_interface_types.h
+@@ -15,7 +15,9 @@
+ #include <cfloat>
+ #include <cstdint>
+ 
+-#if defined(_WIN64)
++#if defined(__SWITCH__)
++struct NWindow;
++#elif defined(_WIN64)
+ #include <Windows.h>
+ #elif defined(__ANDROID__)
+ #include "android/native_window.h"
+@@ -34,7 +36,10 @@
+ #endif
+ 
+ namespace plume {
+-#if defined(_WIN64)
++#if defined(__SWITCH__)
++    // libnx's NWindow (nwindowGetDefault()), which Mesa's VK_NN_vi_surface takes as its window.
++    typedef ::NWindow *RenderWindow;
++#elif defined(_WIN64)
+     // Native HWND handle to the target window.
+     typedef HWND RenderWindow;
+ #elif defined(__ANDROID__)
+diff --git a/plume_vulkan.cpp b/plume_vulkan.cpp
+index e1c81e8..e2e0c04 100644
+--- a/plume_vulkan.cpp
++++ b/plume_vulkan.cpp
+@@ -10,6 +10,15 @@
+ 
+ #include "plume_vulkan.h"
+ 
++#if defined(__SWITCH__)
++extern "C" {
++#   include <switch/types.h>
++#   include <switch/display/native_window.h>
++}
++// NVK, linked statically, exports the ICD entry point instead of a loader's vkGetInstanceProcAddr.
++extern "C" VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vk_icdGetInstanceProcAddr(VkInstance instance, const char *pName);
++#endif
++
+ #include <algorithm>
+ #include <cmath>
+ #include <climits>
+@@ -48,7 +57,9 @@ namespace plume {
+ #   ifdef VULKAN_OBJECT_NAMES_ENABLED
+         VK_EXT_DEBUG_UTILS_EXTENSION_NAME,
+ #   endif
+-#   if defined(_WIN64)
++#   if defined(__SWITCH__)
++        VK_NN_VI_SURFACE_EXTENSION_NAME,
++#   elif defined(_WIN64)
+         VK_KHR_WIN32_SURFACE_EXTENSION_NAME,
+ #   elif defined(__ANDROID__)
+         VK_KHR_ANDROID_SURFACE_EXTENSION_NAME,
+@@ -2086,7 +2097,19 @@ namespace plume {
+ 
+         VkResult res;
+ 
+-#   ifdef _WIN64
++#   if defined(__SWITCH__)
++        assert(desc.renderWindow != nullptr);
++        VkViSurfaceCreateInfoNN surfaceCreateInfo = {};
++        surfaceCreateInfo.sType = VK_STRUCTURE_TYPE_VI_SURFACE_CREATE_INFO_NN;
++        surfaceCreateInfo.window = desc.renderWindow;
++
++        VulkanInterface *renderInterface = commandQueue->device->renderInterface;
++        res = vkCreateViSurfaceNN(renderInterface->instance, &surfaceCreateInfo, nullptr, &surface);
++        if (res != VK_SUCCESS) {
++            fprintf(stderr, "vkCreateViSurfaceNN failed with error code 0x%X.\n", res);
++            return;
++        }
++#   elif defined(_WIN64)
+         assert(desc.renderWindow != 0);
+         VkWin32SurfaceCreateInfoKHR surfaceCreateInfo = {};
+         surfaceCreateInfo.sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR;
+@@ -2465,7 +2488,12 @@ namespace plume {
+     }
+ 
+     void VulkanSwapChain::getWindowSize(uint32_t &dstWidth, uint32_t &dstHeight) const {
+-#   if defined(_WIN64)
++#   if defined(__SWITCH__)
++        u32 w = 0, h = 0;
++        nwindowGetDimensions(desc.renderWindow, &w, &h);
++        dstWidth = w;
++        dstHeight = h;
++#   elif defined(_WIN64)
+         RECT rect;
+         GetClientRect(desc.renderWindow, &rect);
+         dstWidth = rect.right - rect.left;
+@@ -4538,11 +4566,17 @@ namespace plume {
+ #else
+     VulkanInterface::VulkanInterface() {
+ #endif
++#   if defined(__SWITCH__)
++        // Horizon has no dynamic loader: NVK is linked statically and exports its ICD entry point.
++        volkInitializeCustom(reinterpret_cast<PFN_vkGetInstanceProcAddr>(&vk_icdGetInstanceProcAddr));
++        VkResult res = VK_SUCCESS;
++#   else
+         VkResult res = volkInitialize();
+         if (res != VK_SUCCESS) {
+             fprintf(stderr, "volkInitialize failed with error code 0x%X.\n", res);
+             return;
+         }
++#   endif
+ 
+         appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+         appInfo.pApplicationName = "plume";
+diff --git a/plume_vulkan.h b/plume_vulkan.h
+index 6f39c2b..43c67ea 100644
+--- a/plume_vulkan.h
++++ b/plume_vulkan.h
+@@ -15,7 +15,9 @@
+ #include <unordered_map>
+ #include <unordered_set>
+ 
+-#if defined(_WIN64)
++#if defined(__SWITCH__)
++#define VK_USE_PLATFORM_VI_NN
++#elif defined(_WIN64)
+ #define VK_USE_PLATFORM_WIN32_KHR
+ #elif defined(__ANDROID__)
+ #define VK_USE_PLATFORM_ANDROID_KHR

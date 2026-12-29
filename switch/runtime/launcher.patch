@@ -1,0 +1,152 @@
+diff --git a/src/main/main.cpp b/src/main/main.cpp
+index 3b7f48c..cf9bafa 100644
+--- a/src/main/main.cpp
++++ b/src/main/main.cpp
+@@ -419,7 +419,12 @@ std::vector<recomp::GameEntry> supported_games = {
+         .internal_name = "MarioParty3",
+         .display_name = "Mario Party 3",
+         .game_id = u8"marioparty3.n64.us.1.0",
++#ifdef COMBINED_LAUNCHER
++        // Mods made for Trinity, not MP3's as they are: its code is MP3's with Trinity's patches on it (docs/mods.md).
++        .mod_game_id = "mariopartytrinity",
++#else
+         .mod_game_id = "marioparty3",
++#endif
+         // 16 Kbit of EEPROM (the decomp's src/eeprom.c).
+         .save_type = recomp::SaveType::Eep16k,
+         .thumbnail_bytes = std::span<const char>(icon_bytes),
+@@ -490,13 +495,51 @@ static std::string game_thread_name(const OSThread* t) {
+ // (to load one), or with SHOW_LAUNCHER=1 in env.txt (nx_platform.cpp). Settings are in game, on -.
+ static bool autoboot = false;
+ 
++#ifdef COMBINED_LAUNCHER
++// The combined program's watch on its start (its src/start_watch.h).
++namespace start_watch {
++    void begin(const std::filesystem::path& folder, const std::string& program);
++    void drew();
++}
++// Newer versions of it (its src/updater.h), and its launcher's frame (its src/launcher.cpp).
++namespace updater {
++    bool begin(int argc, char** argv);
++    void end();
++}
++void combined_launcher_update();
++#if defined(__SWITCH__)
++namespace combined_roms {
++    bool switch_take_roms();
++}
++#endif
++#endif
++
+ void on_launcher_update(recompui::LauncherMenu*) {
++#ifdef COMBINED_LAUNCHER
++    start_watch::drew();
++#endif
+     static bool done = false;
+ #if defined(__SWITCH__)
+     const char* show_launcher = getenv("SHOW_LAUNCHER");
+     if (show_launcher == nullptr || strcmp(show_launcher, "1") != 0) {
+         autoboot = true;
+     }
++#endif
++#if defined(__SWITCH__) && defined(COMBINED_LAUNCHER)
++    // Star Roll Trilogy: the three ROMs from the program's folder (its src/launcher.cpp); with one missing the launcher
++    // stays, saying which.
++    static bool roms_taken = false;
++    if (!roms_taken) {
++        roms_taken = true;
++        if (!combined_roms::switch_take_roms()) {
++            autoboot = false;
++        }
++    }
++#endif
++#ifdef COMBINED_LAUNCHER
++    if (!autoboot) {
++        combined_launcher_update();
++    }
+ #endif
+     if (!autoboot || done) {
+         return;
+@@ -515,6 +558,7 @@ void on_launcher_update(recompui::LauncherMenu*) {
+ // Online menu), which shows only to a tester who set MPNET_ONLINE=1. A page has no Mods and no Exit, as
+ // add_default_options() leaves them out there (N64Recomp-browser's patches/RecompFrontend.patch): a page has no mods,
+ // and a program that ends leaves the page dead.
++#ifndef COMBINED_LAUNCHER
+ static void add_start_menu_options(recompui::GameOptionsMenu* menu, const recomp::GameEntry& game) {
+     menu->add_start_game_or_load_rom_option();
+     mp_netplay_menu::add_option(menu, game.game_id, game.mod_game_id);
+@@ -527,11 +571,24 @@ static void add_start_menu_options(recompui::GameOptionsMenu* menu, const recomp
+     menu->add_exit_option();
+ #endif
+ }
++#endif
++
++#ifdef COMBINED_LAUNCHER
++// The combined program's launcher options (its src/launcher.cpp): a row and a ROM for each of its three games.
++void combined_launcher_options(recompui::GameOptionsMenu* menu, const recomp::GameEntry& game);
++// Its version, where it is easily seen (also in its src/launcher.cpp).
++void combined_launcher_version(recompui::LauncherMenu* menu);
++#endif
+ 
+ void on_launcher_init(recompui::LauncherMenu* menu) {
+     const recomp::GameEntry& game = supported_games[0];
+     auto game_options_menu = menu->init_game_options_menu(game.game_id, game.mod_game_id, game.display_name, game.thumbnail_bytes);
++#ifdef COMBINED_LAUNCHER
++    combined_launcher_options(game_options_menu, game);
++    combined_launcher_version(menu);
++#else
+     add_start_menu_options(game_options_menu, game);
++#endif
+     mp_launcher_background::set(menu, std::span<const char>(launcher_background_bytes));
+ }
+ 
+@@ -565,6 +622,10 @@ int main(int argc, char** argv) {
+         }
+     }
+ 
++#ifdef COMBINED_VERSION
++    // The combined program's own version (cmake/inject.cmake), in place of MP3's: the launcher shows it.
++    const std::string version_string = COMBINED_VERSION;
++#endif
+     recomp::Version project_version{};
+     if (!recomp::Version::from_string(version_string, project_version)) {
+         ultramodern::error_handling::message_box(("Invalid version string: " + version_string).c_str());
+@@ -595,6 +656,12 @@ int main(int argc, char** argv) {
+     }
+ #endif
+ 
++#ifdef COMBINED_LAUNCHER
++    if (!updater::begin(argc, argv)) {
++        return EXIT_SUCCESS;
++    }
++#endif
++
+ #ifdef _WIN32
+     timeBeginPeriod(1);
+     SetConsoleOutputCP(CP_UTF8);
+@@ -613,6 +680,9 @@ int main(int argc, char** argv) {
+     // From here a crash in a Windows build writes a report and a minidump into the config folder and names them in a
+     // box (lib/mario-party-engine/src/crash_report.cpp).
+     mp_crash_report::install(recompui::file::get_app_folder_path(), std::string{ marioparty::program_name } + " v" + version_string);
++#ifdef COMBINED_LAUNCHER
++    start_watch::begin(recompui::file::get_app_folder_path(), std::string{ marioparty::program_name } + " v" + version_string);
++#endif
+     // The scene words a crash report reads from the game's RAM: omovl, omovlhis (12 entries) and omovlhisidx.
+     mp_crash_report::scenes(0x800CE200, 0x800D2010, 0x800A1768, 12);
+ 
+@@ -744,5 +814,15 @@ int main(int argc, char** argv) {
+     timeEndPeriod(1);
+ #endif
+ 
++#ifdef COMBINED_LAUNCHER
++    updater::end();
++    // The games' own threads still run here (a guest's boot, src/boards.cpp's reading of a ROM), and one that used a
++    // global whose static destructor had run crashed the program as it quit: after a game, it ends without them. Quit
++    // from the launcher there are no such threads, and the destructors say goodbye to the Online page's room.
++    if (recomp::slots::game_ran()) {
++        std::fflush(nullptr);
++        std::_Exit(EXIT_SUCCESS);
++    }
++#endif
+     return EXIT_SUCCESS;
+ }

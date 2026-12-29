@@ -1,0 +1,39 @@
+diff --git a/src/game/config.cpp b/src/game/config.cpp
+index 2c29e91..1233849 100644
+--- a/src/game/config.cpp
++++ b/src/game/config.cpp
+@@ -57,6 +57,13 @@ extern "C" void recomp_bg_zoom_2d(uint8_t* rdram, recomp_context* ctx) {
+     ctx->r2 = (static_cast<Bg2DMode>(std::get<uint32_t>(value)) == Bg2DMode::ZoomToFill) ? 1 : 0;
+ }
+ 
++#ifdef COMBINED_SETTINGS
++// The combined program's own options on the Graphics tab (its src/settings.cpp): the guests' settings MP3 has none of.
++void combined_graphics_options(recomp::config::Config& graphics);
++// And on the General tab: Check for Updates.
++void combined_general_options(recomp::config::Config& general);
++#endif
++
+ void marioparty::init_config() {
+     std::filesystem::path app_dir = recompui::file::get_app_folder_path();
+     if (!app_dir.empty()) {
+@@ -81,6 +88,10 @@ void marioparty::init_config() {
+     mp_rewind::add(general);
+     mp3_skips::add(general);
+     mp3_party_extras::add(general);
++#if defined(COMBINED_SETTINGS) && !defined(__SWITCH__)
++    // On the Switch the update check is the port's own (switch/src/nx_update.cpp).
++    combined_general_options(general);
++#endif
+     mp_default_controls::set();
+ #if defined(__SWITCH__)
+     // After the engine's defaults, which would otherwise put the game's B and the menus' Back on the right face button.
+@@ -104,6 +115,9 @@ void marioparty::init_config() {
+ #endif
+     mp_console_grain::add(graphics);
+     mp_background_colors::add(graphics);
++#ifdef COMBINED_SETTINGS
++    combined_graphics_options(graphics);
++#endif
+     graphics.add_enum_option(
+         bg_2d_option,
+         "2D Backgrounds",

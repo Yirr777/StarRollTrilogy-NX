@@ -1,0 +1,88 @@
+diff --git a/recompui/include/recompui/renderer.h b/recompui/include/recompui/renderer.h
+index bf30b9e..a45487e 100644
+--- a/recompui/include/recompui/renderer.h
++++ b/recompui/include/recompui/renderer.h
+@@ -30,6 +30,7 @@ namespace recompui {
+             void send_dummy_workload(uint32_t fb_address) override;
+             void update_screen() override;
+             void rdram_put_back(const uint32_t (&shown)[2]) override;
++            void rdram_replaced() override;
+ #ifdef __EMSCRIPTEN__
+             // RT64 builds what the game's boot draws with before the game starts (RT64::Application::prepareForGame()).
+             void prepare_for_game() override;
+diff --git a/recompui/src/renderer/rt64_render_context.cpp b/recompui/src/renderer/rt64_render_context.cpp
+index db8f19f..263664c 100644
+--- a/recompui/src/renderer/rt64_render_context.cpp
++++ b/recompui/src/renderer/rt64_render_context.cpp
+@@ -26,7 +26,8 @@ using namespace recompui;
+ static RT64::UserConfiguration::Antialiasing device_max_msaa = RT64::UserConfiguration::Antialiasing::None;
+ static bool sample_positions_supported = false;
+ static bool high_precision_fb_enabled = false;
+-static bool render_to_ram = true;
++// Read before each display list too: src/room_books.cpp turns it on for the frames it takes a picture of.
++static std::atomic<bool> render_to_ram = true;
+ static bool render_to_ram_late = false;
+ static bool render_to_ram_late_depth_only = false;
+ // Set by a game's option on the UI's thread, read before each display list on the renderer's.
+@@ -470,8 +471,25 @@ static bool leave_update_out(RT64::Application &app, const RT64::VI &vi) {
+     return true;
+ }
+ 
++// After each display list. One drawn with render to RAM empties the record of what RDRAM held of each framebuffer as it
++// was drawn, which RT64 finds one the CPU has written over by. src/room_books.cpp has a few drawn so in the middle of a
++// game, and a framebuffer not drawn into since was then never dropped. The first list without it has compared all of
++// RDRAM as it started, so the record is taken again from here.
++static void keep_drawn_ram(RT64::State &state, const uint8_t *rdram) {
++    if (render_to_ram) {
++        return;
++    }
++
++    for (auto &[address, framebuffer] : state.framebufferManager.framebuffers) {
++        if (framebuffer.drawnRAM.empty() && (framebuffer.RAMBytes > 0)) {
++            framebuffer.drawnRAM.assign(rdram + framebuffer.addressStart, rdram + framebuffer.addressStart + framebuffer.RAMBytes);
++        }
++    }
++}
++
+ void renderer::RT64Context::send_dl(const OSTask* task) {
+     check_texture_pack_actions();
++    app->emulatorConfig.framebuffer.renderToRAM = render_to_ram;
+     if (app->enhancementConfig.presentation.newestFrameFirst != newest_frame_first) {
+         app->enhancementConfig.presentation.newestFrameFirst = newest_frame_first;
+         app->updateEnhancementConfig();
+@@ -498,6 +516,7 @@ void renderer::RT64Context::send_dl(const OSTask* task) {
+     sending_game_dl = false;
+ #endif
+     keep_framebuffer_records(*app->state);
++    keep_drawn_ram(*app->state, app->core.RDRAM);
+     ultramodern::displaylist_read();
+ }
+ 
+@@ -531,6 +550,27 @@ void renderer::RT64Context::update_screen() {
+     }
+ }
+ 
++void renderer::RT64Context::rdram_replaced() {
++    // The framebuffers are the last game's, at addresses where the next one keeps other things: a texture it loads from
++    // the RAM of one was drawn from what the last game had drawn there (a rules screen's preview black, letters of its
++    // title missing), since a framebuffer the next game never draws into was never found written over. So all are
++    // dropped.
++    // One the next game does draw into is made anew, and RT64 takes what RDRAM holds of it for the CPU's writes, put over
++    // the picture as it is first shown, unless it is what the framebuffer's hash is of. What RDRAM holds now is what that
++    // game left there, which can be a picture of its last minigame (src/room_books.cpp), so all of it is kept for
++    // keep_framebuffer_records(): the next game's framebuffers need not be where the last game's were, nor as large,
++    // and a game left halfway through a frame comes back drawing the rest of it, a part of its rows.
++    replaced_rdram.assign(app->core.RDRAM, app->core.RDRAM + rdram_size);
++    framebuffer_records.clear();
++    std::vector<uint32_t> addresses;
++    for (const auto &[address, framebuffer] : app->state->framebufferManager.framebuffers) {
++        addresses.push_back(address);
++    }
++
++    app->memoryPutBack(addresses);
++    shown_origins.clear();
++}
++
+ void renderer::RT64Context::rdram_put_back(const uint32_t (&shown)[2]) {
+     // What RDRAM held of the framebuffers is put back too, and RT64 takes a change there for the CPU's writes and shows
+     // it over the first frame drawn after. So a framebuffer the screen is shown from keeps its picture until the game
