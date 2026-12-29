@@ -1,1 +1,0 @@
-- **The last minigame no longer flashes up before the next one.** When a Mario Party or Mario Party 2 minigame opened, a picture of the one played before it could show for a moment between the black screen and the rules. Reported by Kevan33 ([#710](https://github.com/n64hub/mario-party-trinity-recomp/issues/710)).
