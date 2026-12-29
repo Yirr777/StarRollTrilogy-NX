@@ -249,6 +249,7 @@ namespace {
         // minigames (1 to 0x0A) are 2, its 2 vs 2 ones (0x0B to 0x14) 1.
         constexpr int TYPE_4P = 0, TYPE_1V3 = 2, TYPE_2V2 = 1, TYPE_BATTLE = 3, TYPE_DUEL = 4, TYPE_ITEM = 5;
         constexpr int32_t BOARDCALL = 0x47, INSTRUCTIONS = 0x70, RESULTS = 0x71, BATTLE_RESULTS = 0x74;
+        constexpr int32_t PARTY_SETUP = 0x78; // msetup: the character select, and the star with the questions after it
         constexpr int32_t PARTY_END = 0x4F; // boardresult: the bonus Stars and the winner
         constexpr int32_t RESULTS_STAT = 0x12;           // what the instructions leave for a party minigame's results
         constexpr int16_t DUEL_WIN = 10;                 // the winner's bonusCoin (MBKettouResultExec)
@@ -2926,6 +2927,11 @@ namespace {
             return game ? of_party(rdram, character) : of_board(rdram, character);
         }
 
+        // And in the party's setup (mp3::PARTY_SETUP), where the board isn't picked yet: a bought one, no board's.
+        int of_setup(uint8_t* rdram, int character) {
+            return forced() || bought(rdram, character) ? of_board(rdram, character) : -1;
+        }
+
         // MP2's file system at `fs` in `rom` with Wario's Mystery Land high model again at the ROM's end, his head named
         // as in his other models: where it is, 0 if it can't be made.
         uint32_t append_wario(std::vector<uint8_t>& rom, uint32_t fs) {
@@ -3111,19 +3117,19 @@ namespace {
             return party && (MEM_B(0, mp3::PLAY_MODE) & 2) == 0; // Duel mode's boards are MP3's own
         }
 
-        // MP3's four players in their costumes from here on, `of` each character (-1 none, their own models): their
-        // dirs' places in its DataDirTbl, which DataRead reads a dir's file table by when the dir's place is not the
-        // kept one's. In MP3's RDRAM, as it leaves for another scene.
+        // MP3's four players, or all eight characters where `everybody`, in their costumes from here on, `of` each
+        // character (-1 none, their own models): their dirs' places in its DataDirTbl, which DataRead reads a dir's
+        // file table by when the dir's place is not the kept one's. In MP3's RDRAM, as it leaves for another scene.
         template <typename Of>
-        void dress_mp3(uint8_t* rdram, Of&& of) {
+        void dress_mp3(uint8_t* rdram, bool everybody, Of&& of) {
             constexpr gpr DATA_DIR_MAX = addr(0x800ABFC4), DATA_DIR_TBL = addr(0x800ABFC8);
             static std::array<int, CHARACTERS> worn = { -1, -1, -1, -1, -1, -1, -1, -1 };
             std::array<int, CHARACTERS> wears;
             wears.fill(-1);
             const gpr table = (gpr)(int32_t)MEM_W(0, DATA_DIR_TBL);
             const uint32_t dirs = (uint32_t)MEM_W(0, DATA_DIR_MAX);
-            for (int i = 0; i < 4; i++) {
-                const int c = MEM_B(mp3::CHR, mp3::PLAYERS + i * mp3::PLAYER_SIZE);
+            for (int i = 0; i < (everybody ? CHARACTERS : 4); i++) {
+                const int c = everybody ? i : MEM_B(mp3::CHR, mp3::PLAYERS + i * mp3::PLAYER_SIZE);
                 if (c >= 0 && c < CHARACTERS) {
                     wears[c] = of(c);
                 }
@@ -3151,6 +3157,12 @@ namespace {
                     text.empty() ? "all in their own clothes" : text.c_str());
                 worn = wears;
             }
+        }
+
+        // MP3's party setup: the characters are picked there, and what they wear with them, then stand on the star in
+        // it. So all eight are dressed, and again as a choice changes (combined_dress_setup).
+        void dress_setup(uint8_t* rdram) {
+            dress_mp3(rdram, true, [&](int character) { return of_setup(rdram, character); });
         }
     }
 
@@ -12049,6 +12061,15 @@ void combined_boot_guests(uint8_t* rdram) {
 #endif
 }
 
+// MP3's party setup with the characters in what they were just given to wear, at each of MP3's pad flushes
+// (src/online.cpp's __wrap_mp_netplay_flush): the choice and the star after it are one scene, which MP3 doesn't leave
+// between them. On MP3's main thread, at the same match frame on every PC.
+void combined_dress_setup(uint8_t* rdram) {
+    if ((int32_t)MEM_W(0, mp3::OMOVL) == mp3::PARTY_SETUP) {
+        party_costumes::dress_setup(rdram);
+    }
+}
+
 // The program's own files a game reads, for an online match's save (src/online.cpp: the engine sends them after the
 // host's save): the guests' minigame records ("R MP2 1 4950" a line) and the room's played list ("P MP2 0x25", MP3's
 // found online too, which its save may not have yet), and the guest boards' records ("B mp2-horror-land 3 1 0 0 2 0 0 0 0",
@@ -12170,10 +12191,14 @@ extern "C" void __wrap_mp_survey_goto(uint8_t* rdram, gpr* overlay, gpr* event, 
             (int)from, (int)*overlay, (int)*event, (int)*stat, (int16_t)MEM_H(0, mp3::OMOVLHISIDX));
     }
     mp3_unlocks(rdram);
-    const bool costumes = room_game == 0 && party_costumes::in_party(rdram, (int32_t)*overlay);
-    party_costumes::dress_mp3(rdram, [&](int character) {
-        return costumes ? party_costumes::of_mp3_scene(rdram, (int32_t)*overlay, character) : -1;
-    });
+    if ((int32_t)*overlay == mp3::PARTY_SETUP) {
+        party_costumes::dress_setup(rdram);
+    } else {
+        const bool costumes = room_game == 0 && party_costumes::in_party(rdram, (int32_t)*overlay);
+        party_costumes::dress_mp3(rdram, false, [&](int character) {
+            return costumes ? party_costumes::of_mp3_scene(rdram, (int32_t)*overlay, character) : -1;
+        });
+    }
     if (room_game != 0) {
         const int32_t to = (int32_t)*overlay;
         if (from == MP3_MGENTER && (to == mp3::INSTRUCTIONS || (to >= 0x01 && to <= 0x46))) {
