@@ -116,14 +116,17 @@ Spaces there, off at first too, makes three or four of its spaces MP2's and MP3'
 
 - All eight of MP3's characters play everything. Daisy and Waluigi, whom MP1 and MP2 never had, play those games'
   minigames as themselves, with their own models, faces, names and voices.
-- Toad, Baby Bowser and Belltop can play too, once Party Extras is on (General tab; off by default, from the next
-  start): a party's character select has a third row with them, made from your own Mario Party 3.
+- Toad, Baby Bowser and Belltop can play too, made from your own Mario Party 3. Press Start on a party's character
+  select to open the bar at the top, and Z there turns New Characters on: a third row, with them in it. They are off at
+  first, and your choice is kept.
   Each is marked Experimental there until it is well tested.
   They look and sound like themselves in all three games. A few things made for one character in MP1's and MP2's
   minigames (a car, a doll, a bowling pin) are still those of the character whose place each takes. Not in online play.
 - Daisy and Waluigi can be played in MP3's Story Mode too, where Luigi, Peach and Wario take the parts they leave open.
 - MP2's Bowser Bomb is an item here, on every board, won in MP2's Item minigames. At the end of the round, Bowser comes
-  out, rolls three dice and takes every coin of each player he passes. Turn it off at the party's setup to play without.
+  out, rolls three dice and takes every coin of each player he passes. Turn it off on the Party Options page of the party's setup to play without.
+- Party Options, after Bonus in a party's setup, is one page for what shapes the party: extra dice blocks, the item
+  shops and battle spaces a board of Mario Party 1 can have, and the Bowser Bomb.
 
 ### On a PC
 

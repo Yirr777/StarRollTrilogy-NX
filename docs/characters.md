@@ -394,7 +394,7 @@ the barrel's hook goes to the middle of the body, the arms are small and still, 
 than the barrel shrinks towards its chin as the body goes down, so none of it shows when the lid is shut. A high head
 sits a little deeper, so Belltop's chin stays behind the rim.
 
-A test needs `party_extras` "On" and the characters picked by hand, as `COMBINED_CHARACTERS` has only MP3's eight; from
+A test needs New Characters on (`party_extras` "On" in `general.json`) and the characters picked by hand, as `COMBINED_CHARACTERS` has only MP3's eight; from
 there the survey's event plays any minigame.
 
 ## MP1's models, motions and faces

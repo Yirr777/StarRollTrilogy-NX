@@ -128,8 +128,9 @@ see differently, is at the end (To be settled).
 - The Party Extras there are a generous offer from nreezs. What makes play quicker came first, and is in: skipping
   the startup logos, the rules questions and a board's introduction, and a quicker bank, shop and Boo. The new items and
   changed boards are looked at after that.
-- The extras that shape a party get a page of their own at the party's setup, in place of one switch in the settings,
-  once they are tested and solid. What has proven itself may stay there or move to where it fits best (109).
+- The extras that shape a party are chosen on a page of their own at the party's setup, Party Options, and the new
+  characters on the character select, with no switch in the settings (116). What has proven itself may stay there or
+  move to where it fits best.
 - What is new says Experimental until it is well tested (108), not for a set number of releases: several can come out in
   a day. Some things need more testing than others, and some hardly any, such as more turns to choose from. There is also
   more time to test in some weeks than in others.

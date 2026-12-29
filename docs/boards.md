@@ -90,7 +90,7 @@ They are declared in the patch as `__asm__(".globl name\n name = 0x8F000Fxx")` a
 | 0x8F000F74 | `combined_boards_map()`: the guest ROMs mapped and their songs and effects merged, from MP3's boot as it sets up its sound driver (`func_80000EA8_main`), before the driver reads them. |
 
 0x8F000F58 is the roulette's test (`mp3-patches/roulette.c`), and 0x8F000F60 `combined_bowser_space(player)`, MP2's
-Bowser space played in MP2 (`src/combined.cpp`, beside Chance Time's 0x8F000F0C); 0x8F000F78 is `combined_mp1_options(set)`, the options the party's setup shows, MP1's and the Bowser Bomb, and which rows the board has (`mp3-patches/mp1_options.c`); 0x8F000F64 is `combined_mp1_scene(scene, player, changes, turns)`, one of MP1's own scenes played in MP1 from an MP1 board, or the Event Block's three from any (`src/combined.cpp`, A board's own scenes below); 0x8F000F70 is `combined_mp2_opening(changes)`, an MP2 board's party opening played in MP2 (The party's opening, below); 0x8F000F68 is
+Bowser space played in MP2 (`src/combined.cpp`, beside Chance Time's 0x8F000F0C); 0x8F000F78 is `combined_mp1_options(set)`, the options the party's setup shows, MP1's and the Bowser Bomb, and which rows the board has (`mp3-patches/party_options.c`); 0x8F000F64 is `combined_mp1_scene(scene, player, changes, turns)`, one of MP1's own scenes played in MP1 from an MP1 board, or the Event Block's three from any (`src/combined.cpp`, A board's own scenes below); 0x8F000F70 is `combined_mp2_opening(changes)`, an MP2 board's party opening played in MP2 (The party's opening, below); 0x8F000F68 is
 `combined_menu_colour(game, form)` and 0x8F000F6C `combined_logo_tab(kind, dst, look, detail)`, the menus' look
 (`src/logos.cpp`, `docs/menus.md`); 0x8F000F90 is `combined_guest_ending(changes, bonus, turns)`, the party's end
 played in the guest game (The party's end, below); 0x8F001004 is `combined_bank_scene(banked, changes, order)`, the
@@ -463,17 +463,17 @@ sound driver's ROM read (`mp3-patches/end_music.c`; The party's end, below).
   and Minus blocks. On an MP1 board they are all on until the player turns one off; on MP2's and MP3's boards, whose
   own games haven't them, all off until the player turns one on (decision 80). An
   MP1 board has the item shops and battle spaces as two more, off until the player turns them on (below). MP1's No Koopa and No Boo are left out
-  (decision 37): Koopa and Boo are always there. They are rows in MP3's choice window on the party's setup after
-  Bonus (`docs/menus.md`); `COMBINED_MP1_OPTIONS` sets them for a test. Story Mode and the Duel maps have none, and
+  (decision 37): Koopa and Boo are always there. They are rows on the party's setup's Party Options
+  page (`docs/menus.md`); `COMBINED_MP1_OPTIONS` sets them for a test. Story Mode and the Duel maps have none, and
   so has every party without MP1's ROM.
   The rows keep the last party's until the program closes, MP1 boards' apart from the others'; an online match starts
   from the first ones on every PC (`combined_boards_match_starts`), so the players' boards are the same.
-- **The Bowser Bomb off.** The setup's last row, on every board of the three games, turns the Bomb off for the party
+- **The Bowser Bomb off.** The Party Options page's Items tab, on every board of the three games, turns the Bomb off for the party
   (decision 87), on until the player turns it off. Off, nothing hands one out: `combined_boards_item_mask` has it among
   the items MP2's Item minigames leave out, on MP3's own boards too, and Bowser Land's Item Shop rolls again. The party
   keeps it as `NO_BOMB` in byte 17 (State a board keeps, below). The Appearing Act's Bowser is that space's own, not a
-  Bomb, and walks either way. Story Mode and the Duel maps have no such row, and neither has a party without MP2's ROM,
-  whose minigames hand the Bomb out. The rows keep it, and an online match starts with it on, as MP1's options.
+  Bomb, and walks either way. Story Mode and the Duel maps have no such row, and a party without MP2's ROM,
+  whose minigames hand the Bomb out, has it grey. The rows keep it, and an online match starts with it on, as MP1's options.
   They are kept in the party's `boardData`: on a guest board in byte 8, from `MB1_SaveInit`, with the Event Block's
   space in half word 3; on MP3's own boards, which use those for things of their own, in byte 14, from the party's
   first turn (`mp1_turn_start`), with the Event Block's space in half word 6. Byte 14's 0x80 says they were kept, so a
