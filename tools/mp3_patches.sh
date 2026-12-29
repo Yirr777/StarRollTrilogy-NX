@@ -16,15 +16,20 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mp3=lib/mario-party-3-recomp
 changed=0
-for f in mp3-patches/*.c mp3-patches/*.h; do
-    dest=$mp3/patches/combined_$(basename "$f")
-    if [ "$1" = in ]; then
-        cmp -s "$f" "$dest" || { cp "$f" "$dest"; changed=1; }
-    elif [ -e "$dest" ]; then
-        rm -f "$dest" "${dest%.c}.o" "${dest%.c}.d"
-        changed=1
-    fi
+# On the way in, only one of ours since renamed or deleted here, still among MP3's: beside its new name it patches the
+# same functions twice, which the link refuses. On the way out, all of them.
+for dest in $mp3/patches/combined_*.c $mp3/patches/combined_*.h; do
+    [ -e "$dest" ] || continue
+    [ "$1" = in ] && [ -e "mp3-patches/${dest##*/combined_}" ] && continue
+    rm -f "$dest" "${dest%.c}.o" "${dest%.c}.d"
+    changed=1
 done
+if [ "$1" = in ]; then
+    for f in mp3-patches/*.c mp3-patches/*.h; do
+        dest=$mp3/patches/combined_$(basename "$f")
+        cmp -s "$f" "$dest" || { cp "$f" "$dest"; changed=1; }
+    done
+fi
 
 patched=" $(grep -ho 'RECOMP_PATCH [^(]*(' mp3-patches/*.c | sed 's/($//' | awk '{print $NF}' | sort -u | paste -sd' ') "
 # MP3's own patches of a function a combined patch replaces (MP3's patches/backdrops.c and mp3-patches/boards.c both

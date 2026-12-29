@@ -185,7 +185,8 @@ static const Mp2Minigame mp2_2v2[] = {
 
 // The last MP2_ROOM_ONLY are the Mini-Game Room's alone: Driver's Ed's five courses, a type of its own in MP2's table (5,
 // one player, played from its Mini-Game modes), which no party of MP2's draws and so none here. Its one minigame, 0x39, is
-// five books, as MP1's Bumper Ball Maze is three: 0x50 + the course, IDs past MP2's own, src/combined.cpp's to tell.
+// five books, as MP1's Bumper Ball Maze is three: 0x50 + the course, IDs past MP2's own, src/combined.cpp's to tell. The
+// room has them on its ??? shelf (minigame_room.c's MP2_SECRET).
 #define MP2_ROOM_ONLY 5
 static const Mp2Minigame mp2_item[] = {
     { 0x01, "\x0B" "Bowser Slots", TRUE },
@@ -312,8 +313,8 @@ static const Mp2Minigame mp1_2v2[] = {
     { 0x31, "\x0B" "Deep Sea Divers", TRUE },
 };
 
-// In ID order but for Bumper Ball Maze 2 and 3, which follow 1 (their IDs have others between), as the Mini-Game Room and
-// the choice of minigames list them.
+// In ID order, as the Mini-Game Room and the choice of minigames list them, but for its last three, Bumper Ball Maze 1-3,
+// which the room has on its ??? shelf (minigame_room.c's MP1_SECRET).
 static const Mp2Minigame mp1_item[] = {
     { 0x00, "\x0BMemory Match", TRUE },
     { 0x02, "\x0BSlot Machine", TRUE },
@@ -323,11 +324,11 @@ static const Mp2Minigame mp1_item[] = {
     { 0x0F, "\x0BWhack\x3D" "a\x3DPlant", TRUE },
     { 0x12, "\x0BGround Pound", TRUE },
     { 0x19, "\x0BTeetering Towers", FALSE },
+    { 0x20, "\x0BKnock Block Tower", FALSE },
+    { 0x29, "\x0BLimbo Dance", FALSE },
     { 0x1B, "\x0B" "Bumper Ball Maze 1", FALSE },
     { 0x24, "\x0B" "Bumper Ball Maze 2", FALSE },
     { 0x35, "\x0B" "Bumper Ball Maze 3", FALSE },
-    { 0x20, "\x0BKnock Block Tower", FALSE },
-    { 0x29, "\x0BLimbo Dance", FALSE },
 };
 
 // MP1's Bumper Ball Maze 1-3 (its overlay 0x34) has no computer play: it never reads whether its player is the
