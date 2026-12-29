@@ -130,6 +130,16 @@ has come up in a party.
   keeps them ("yoshis 5", a bit each in src/yoshi.cpp's order, and "yoshi 2"). `combined_bank_yoshis()` (0x8F000FF8) is
   what is bought and, from bit 20, the one he has on + 1, and `combined_bank_yoshi(colour, price)` (0x8F000FFC) buys,
   puts on and takes off. What one does is in `docs/characters.md`, Yoshi's colours.
+- **What a shop page sells, on a character.** Beside the costumes, the outfits and the colours stands a box with the
+  model in it, idling and turning once in three seconds (`mp3-patches/shop_preview.c`; #676): the character of the page
+  in the colour the glove is on, or a costume on each of the eight in turn, six seconds each, in the colours they have
+  on. It is what a board would show, the high model, read from the player's own ROMs, whether or not it is bought or
+  for sale yet. The sheet steps aside for the box, which goes on a row with nothing to show and stays while a page asks
+  whether to buy. The characters' list shows each as they are now. MP3 draws its sprites, the sheet among them, after
+  all its 3D, so while the box is up there is a second camera of its own, drawn after them, and everything of the castle
+  stays the first's. A costume's file is `combined_shop_costume(character, costume, fs)`'s (0x8F001014), none for a
+  character with a skin or a Party Extras one in their place, who wears none; `combined_shop_colour(character, colour)`
+  (0x8F001018) gives a character a colour in the files read until it is called with -1.
 - **The special banks.** START on the bank page opens four on the same sheet (`specials`, `mp3-patches/records.c`;
   `docs/decisions.md`, 99), bought, put to use and taken out of use as the costumes are, one at a time, the plain bank
   being none of them. Each works on all a party puts in, its coins and 50 for each Star: MP1's Lucky Box (1000 coins)
