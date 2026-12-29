@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <span>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 // What src/yoshi.cpp and src/character_colours.cpp share: colours read from and written to a game's files where they lie,
@@ -60,10 +61,12 @@ namespace recolour {
     // The pixels of `parts`, all in one palette, in the colour `turn` (of a pixel's colour, part and number) gives each,
     // in the `colours` entries `palette` has. An entry whose pixels all turn alike turns itself; where some do and
     // others don't (a mouth's red and a shoe's, another character's green) both need one, and if there are too few, the
-    // two colours it shows least on become one.
-    template <typename Format, typename Turn>
-    bool recolour_pixels(std::span<Pixels> parts, std::span<uint8_t> palette, int colours, Turn&& turn) {
-        struct Ink { Rgb colour; int from; size_t count; int into; };
+    // two colours it shows least on become one. `weight` is how much a pixel (part and number) counts
+    // there; with one, colours far apart count as further still, so a small dark spot isn't lost to a large shade.
+    struct Alike { float operator()(size_t, size_t) const { return 1; } };
+    template <typename Format, typename Turn, typename Weight = Alike>
+    bool recolour_pixels(std::span<Pixels> parts, std::span<uint8_t> palette, int colours, Turn&& turn, Weight weight = {}) {
+        struct Ink { Rgb colour; int from; float count; int into; };
         colours = std::min({ colours, (int)(palette.size() / Format::SIZE), 256 });
         for (const Pixels& p : parts) {
             colours = std::min(colours, 1 << p.bits);
@@ -92,7 +95,7 @@ namespace recolour {
                     of[entry].push_back(mine);
                     inks.push_back({ now, entry, 0, -1 });
                 }
-                inks[mine].count++;
+                inks[mine].count += weight(part, i);
             }
         }
         if (!changed) {
@@ -113,7 +116,7 @@ namespace recolour {
                 for (int c = 0; c < 3; c++) {
                     d += (inks[i].colour.c[c] - inks[j].colour.c[c]) * (inks[i].colour.c[c] - inks[j].colour.c[c]);
                 }
-                d *= (float)std::min(inks[i].count, inks[j].count);
+                d *= (std::is_same_v<Weight, Alike> ? 1 : std::sqrt(d)) * std::min(inks[i].count, inks[j].count);
                 if (d < near[i].d) {
                     near[i] = { d, j };
                 }
