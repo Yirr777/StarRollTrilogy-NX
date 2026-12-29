@@ -1,0 +1,1 @@
+- **Toad, Baby Bowser and Belltop hide in their barrels.** In Mario Party 2's Sneak 'n' Snore, the three Party Extras characters stood through the barrel instead of sitting in it. They now duck down inside with the lid over them, like everybody else ([#653](https://github.com/n64hub/mario-party-trinity-recomp/issues/653)).
