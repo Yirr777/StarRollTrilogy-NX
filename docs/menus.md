@@ -311,7 +311,7 @@ the row does. OK, the last row of every tab, and Start go on to MP3's "Are these
 Bonus.
 
 Every row is on the page whichever board and ROMs there are, so that the page is always the same: one that can't be
-had is grey, the glove goes over it as over the others, and the bottom line says why ("Needs Mario Party 1.", "This
+had is grey, can be gone to as the others can, and then the bottom line says why ("Needs Mario Party 1.", "This
 board has its own."). With neither MP1's ROM nor MP2's all of them would be, and Bonus goes straight to "Are these
 settings OK?". What draws the page is shared with the minigame list below (`mp3-patches/setup_box.c`). Duel's setup, whose
 steps are others, and Story Mode have none. The rows keep their choice for the next party in `src/boards.cpp`
