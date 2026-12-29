@@ -1,1 +1,0 @@
-- **The Bank page shows the Start button as an icon.** On the Party Mode Results' Bank page, the line for the Special Banks had the word START where the lines above and below have a picture of their button. Now it has the Start button's. Reported by MoldyPond ([#721](https://github.com/n64hub/mario-party-trinity-recomp/issues/721)).
