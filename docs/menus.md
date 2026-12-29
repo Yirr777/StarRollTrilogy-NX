@@ -297,17 +297,18 @@ all four are a little smaller than MP3's, so they stay clear of the characters b
 
 The list has a page for each game, its logo at the top, as the #498 mockup has it. A page's first line turns all of its
 game's minigames on or off, and each kind (4-Player, 1-vs-3 and so on) starts with a line that does so for the kind. Up
-and Down move a row, L and R as many rows as are shown, and B or Start closes the list. Above the first line, at the
+and Down move a row, L or Z goes to the game before's page and R to the next one's, round the three (#687), and B or Start
+closes the list. The title has an arrow either side, with the other menus' L and R badges outside them. Above the first line, at the
 box's top right, is Apply to Normal Play, On or Off (#533).
 
 A minigame's row has two places, its name and its switch, and the bar behind the name ends short of the switch (#600). A
 on the name opens the minigame's description, A on the switch turns the minigame on or off. Right goes from the name to
-the switch and Left back; Left from the name goes to the game before's page and Right from the switch to the next one's.
-Up and Down stay in the place they are in. The other rows have the switch alone, so A turns it and Left and Right change
-the page at once.
+the switch and Left back, and neither goes further: when they also turned the page, going to the switch and back quickly
+ended on another game's (#687). Up and Down stay in the place they are in. The other rows have the switch alone, so A turns
+it and Left and Right do nothing.
 
 The description is the Mini-Game Room's window for a book: the picture with "EASY SET", the name and the rules. It opens
-over its row, or under it where there is no room above, and goes along with Up, Down, L and R. B, or A on the name again,
+over its row, or under it where there is no room above, and goes along with Up and Down. B, or A on the name again,
 closes it, and so do a row without a description and another page. A guest's minigame has its picture once one was taken
 (`src/room_books.cpp`); until then, and in an online match, its name and rules take the whole window. The list names every
 minigame already, so one not yet open in the Mini-Game Room has its rules here too.
