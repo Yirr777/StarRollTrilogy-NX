@@ -11,7 +11,7 @@ index a7422cd..25d8397 100644
              // RT64 builds what the game's boot draws with before the game starts (RT64::Application::prepareForGame()).
              void prepare_for_game() override;
 diff --git a/recompui/src/renderer/rt64_render_context.cpp b/recompui/src/renderer/rt64_render_context.cpp
-index 4b1008b..2926b8b 100644
+index 4b1008b..1e0021c 100644
 --- a/recompui/src/renderer/rt64_render_context.cpp
 +++ b/recompui/src/renderer/rt64_render_context.cpp
 @@ -2,6 +2,8 @@
@@ -33,31 +33,34 @@ index 4b1008b..2926b8b 100644
  static bool render_to_ram_late = false;
  static bool render_to_ram_late_depth_only = false;
  // Set by a game's option on the UI's thread, read before each display list on the renderer's.
-@@ -390,8 +393,45 @@ renderer::RT64Context::RT64Context(uint8_t* rdram, ultramodern::renderer::Window
+@@ -390,8 +393,48 @@ renderer::RT64Context::RT64Context(uint8_t* rdram, ultramodern::renderer::Window
  
  renderer::RT64Context::~RT64Context() = default;
  
-+// What RDRAM held of each framebuffer dropped at a switch of games (rdram_replaced()): its bytes and their hash.
-+struct ReplacedFramebuffer {
++// What RDRAM held as the last switch of games had put the next game's in (rdram_replaced()), and what of it each
++// framebuffer drawn since was found to hold: its bytes and their hash.
++struct FramebufferRecord {
 +    uint32_t bytes;
 +    uint64_t hash;
 +};
-+static std::unordered_map<uint32_t, ReplacedFramebuffer> replaced_framebuffers;
++static std::vector<uint8_t> replaced_rdram;
++static std::unordered_map<uint32_t, FramebufferRecord> framebuffer_records;
 +
 +// After each display list.
 +static void keep_framebuffer_records(RT64::State &state, const uint8_t *rdram) {
-+    for (auto it = replaced_framebuffers.begin(); it != replaced_framebuffers.end();) {
-+        RT64::Framebuffer *framebuffer = state.framebufferManager.find(it->first);
-+        if ((framebuffer == nullptr) || (framebuffer->RAMBytes == 0)) {
-+            it++;
++    for (auto &[address, framebuffer] : state.framebufferManager.framebuffers) {
++        const size_t end = size_t(framebuffer.addressStart) + framebuffer.RAMBytes;
++        if ((framebuffer.RAMBytes == 0) || (end > replaced_rdram.size())) {
 +            continue;
 +        }
 +
-+        if ((framebuffer->RAMHash == 0) && (framebuffer->RAMBytes == it->second.bytes)) {
-+            framebuffer->RAMHash = it->second.hash;
++        // One made since the switch has no hash, and one drawn further down than before has the hash of fewer bytes.
++        const auto it = framebuffer_records.find(address);
++        const bool grown = (it != framebuffer_records.end()) && (framebuffer.RAMHash == it->second.hash) && (framebuffer.RAMBytes != it->second.bytes);
++        if ((framebuffer.RAMHash == 0) || grown) {
++            framebuffer.RAMHash = XXH3_64bits(replaced_rdram.data() + framebuffer.addressStart, framebuffer.RAMBytes);
++            framebuffer_records[address] = { framebuffer.RAMBytes, framebuffer.RAMHash };
 +        }
-+
-+        it = replaced_framebuffers.erase(it);
 +    }
 +
 +    // A display list drawn with render to RAM empties the record of what RDRAM held of each framebuffer as it was drawn,
@@ -79,7 +82,7 @@ index 4b1008b..2926b8b 100644
      if (app->enhancementConfig.presentation.newestFrameFirst != newest_frame_first) {
          app->enhancementConfig.presentation.newestFrameFirst = newest_frame_first;
          app->updateEnhancementConfig();
-@@ -417,6 +457,7 @@ void renderer::RT64Context::send_dl(const OSTask* task) {
+@@ -417,6 +460,7 @@ void renderer::RT64Context::send_dl(const OSTask* task) {
  #if defined(__EMSCRIPTEN__)
      sending_game_dl = false;
  #endif
@@ -87,7 +90,7 @@ index 4b1008b..2926b8b 100644
      ultramodern::displaylist_read();
  }
  
-@@ -442,6 +483,32 @@ void renderer::RT64Context::update_screen() {
+@@ -442,6 +486,32 @@ void renderer::RT64Context::update_screen() {
      app->updateScreen();
  }
  
@@ -97,17 +100,17 @@ index 4b1008b..2926b8b 100644
 +    // title missing), since a framebuffer the next game never draws into was never found written over. So all are
 +    // dropped.
 +    // One the next game does draw into is made anew, and RT64 takes what RDRAM holds of it for the CPU's writes, put over
-+    // the picture as it is first shown, unless it is what the framebuffer's hash is of. So what RDRAM holds of each now is
-+    // kept, for keep_framebuffer_records().
++    // the picture as it is first shown, unless it is what the framebuffer's hash is of. What RDRAM holds now is what that
++    // game left there, which can be a picture of its last minigame (src/room_books.cpp), so all of it is kept for
++    // keep_framebuffer_records(): the next game's framebuffers need not be where the last game's were, nor as large,
++    // and a game left halfway through a frame comes back drawing the rest of it, a part of its rows.
 +    RT64::State &state = *app->state;
-+    std::vector<RT64::Framebuffer *> different;
-+    state.framebufferManager.checkRAM(app->core.RDRAM, different, true);
++    constexpr size_t rdram_size = 8 * 1024 * 1024;
++    replaced_rdram.assign(app->core.RDRAM, app->core.RDRAM + rdram_size);
++    framebuffer_records.clear();
 +    std::vector<uint32_t> addresses;
 +    for (const auto &[address, framebuffer] : state.framebufferManager.framebuffers) {
 +        addresses.push_back(address);
-+        if (framebuffer.RAMBytes > 0) {
-+            replaced_framebuffers[address] = { framebuffer.RAMBytes, framebuffer.RAMHash };
-+        }
 +    }
 +
 +    state.framebufferManager.performDiscards(addresses);
