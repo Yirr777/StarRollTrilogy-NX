@@ -38,10 +38,12 @@ has come up in a party.
   (`pages_make`). L and R flip, with the pages' tabs under the shelf naming the games and the page (a dot for each of
   the game's pages), shown only when the shelf has more than one page (the look below). A shelf remembers its page for the next visit and for the way back
   from a minigame; with no book open on that page it opens at its first page with one, as on a new save, where the
-  Item shelf has only Driver's Ed's. The guests' lists are mp3-patches/roulette.c's pools (MP2's six kinds, MP1's 4P, 1 vs 3 and
-  2 vs 2, and its 1-player ones on the Item shelf), so the roulette and the room show the same names. MP3's grey shelf
-  (kind 7, its specials) has no guests' page. The Item shelf's MP2 minigames end with five the roulette never draws
-  (`mp2_room_pool`), Driver's Ed's courses: MP2's 0x39, one player, a type of its own (5) that MP2 plays from its
+  ??? shelf has only Driver's Ed's. The guests' lists are mp3-patches/roulette.c's pools (MP2's six kinds, MP1's 4P, 1 vs 3 and
+  2 vs 2, and its 1-player ones on the Item shelf), so the roulette and the room show the same names. MP3's grey ??? shelf
+  (kind 7, its three secrets) has the guests' secrets (decision 111), which are the ends of their Item lists
+  (`guest_pool`, `MP2_SECRET`, `MP1_SECRET`) and not on the Item shelf: Driver's Ed's five courses on two pages, and Bumper
+  Ball Maze 1-3 on one. An Item minigame of MP3's stands in for them (`stand_in`). Driver's Ed's courses are five the
+  roulette never draws (`mp2_room_pool`): MP2's 0x39, one player, a type of its own (5) that MP2 plays from its
   Mini-Game modes alone. Each is a book, 0x50 + the course, as MP1's Bumper Ball Maze is three; `room_play` turns it
   into 0x39 and its course, written to 0x800CAFEE where MP2's own course menu leaves it (its explanation, 0x60, hands
   it on to 0x800FA656, the minigame's).
@@ -99,8 +101,8 @@ has come up in a party.
   name, the price (`BOOK_PRICE`, 100) and what the bank holds (`combined_bank_coins()`, 0x8F000FC8), and A asks before it
   buys (`combined_bank_buy(game, id, price)`, 0x8F000FD0), which puts it in `played_minigames.txt` as one that came up.
   MP3's list has 0xFF for a locked book, not which minigame it is, so `mp3_index_make` walks MP3's table in the order its
-  builder does; where its count or an open book doesn't match, none of MP3's is sold. The special shelf's three open by
-  what was done in the game and are not for sale. In an online match the natives answer -1 and 0: nothing is sold, and
+  builder does; where its count or an open book doesn't match, none of MP3's is sold. The ??? shelf's three of MP3's open by
+  what was done in the game and are not for sale, and their window says so; MP1's mazes there are sold as on any shelf. In an online match the natives answer -1 and 0: nothing is sold, and
   the scene counts from 0 and the window leaves out what the bank holds, which differs per PC where the game's memory must not. Rewind and Load State
   put the bank and `played_minigames.txt` back together (`KeptRecords`, `src/rewind_state.h`): a party taken back pays in
   once, and a book bought is grey again as its coins return. The Stars are only a count of all that came in

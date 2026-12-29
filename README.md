@@ -98,7 +98,8 @@ Spaces there, off at first too, makes three or four of its spaces MP2's and MP3'
 - The minigames MP2 remade from MP1 (Bumper Balls, Face Lift, Bobsled Run...) are in twice, each game's own version.
 - MP1's 1-player minigames (Memory Match, Ground Pound, Bumper Ball Maze...) are in the Item roulette, played alone for
   coins in place of an item.
-- MP3's Mini-Game Room holds the guests' minigames too, on pages of their own, MP1's 1-player ones on the Item shelf.
+- MP3's Mini-Game Room holds the guests' minigames too, on pages of their own, MP1's 1-player ones on the Item shelf
+  and the secret ones (Bumper Ball Maze, Driver's Ed) on the ??? shelf.
   One opens there once it has come up in a party, and its best times and distances are kept. MP2's Driver's Ed, which no
   party has, is there from the start, its five courses each with their best time.
 - A coin bank keeps every party's coins, a Star as 50, and buys minigames not played yet in the Mini-Game Room. The

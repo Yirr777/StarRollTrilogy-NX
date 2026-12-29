@@ -1,1 +1,1 @@
-- **Bumper Ball Maze 1, 2 and 3 stand together.** They follow each other on the Mini-Game Room's Mario Party 1 Item page and in the list of minigames to choose from, where Knock Block Tower and Limbo Dance came between them before. Thanks to MoldyPond for the report.
+- **Bumper Ball Maze 1, 2 and 3 stand together.** They follow each other in the list of minigames to choose from, where Knock Block Tower and Limbo Dance came between them before. Thanks to MoldyPond for the report.

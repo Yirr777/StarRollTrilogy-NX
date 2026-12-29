@@ -313,9 +313,8 @@ static const Mp2Minigame mp1_2v2[] = {
     { 0x31, "\x0B" "Deep Sea Divers", TRUE },
 };
 
-// In ID order but for Bumper Ball Maze 2 and 3, which follow 1 (their IDs have others between), as the Mini-Game Room and
-// the choice of minigames list them.
-// Its last three, Bumper Ball Maze 1-3, are on the Mini-Game Room's ??? shelf (minigame_room.c's MP1_SECRET).
+// In ID order, as the Mini-Game Room and the choice of minigames list them, but for its last three, Bumper Ball Maze 1-3,
+// which the room has on its ??? shelf (minigame_room.c's MP1_SECRET).
 static const Mp2Minigame mp1_item[] = {
     { 0x00, "\x0BMemory Match", TRUE },
     { 0x02, "\x0BSlot Machine", TRUE },
