@@ -379,8 +379,8 @@ What is only in a character's colours or shape is the extra's own too, by one re
 - Cars, tanks, shells, submarines, pins, balloons, penguins, magnets, archers, targets, barrels, gloves and Sky Pilots'
   passengers are Luigi's file in the look's colours. A car's or a pin's head is found by name and is the player's own
   model's; under Torpedo Targets' glass it is about two thirds of its size (`SUB`, `OTHER_SUB`), as it would come out of it.
-  A pin and a shell are made from each slot's own file, where the minigame looks its parts up by the slot's
-  names.
+  MP1's pins and MP2's shells are made from each slot's own file, where the minigame looks its parts up by the slot's
+  names. MP2's Bowl Over pin is Luigi's in every slot, so its table takes Luigi's dummy's name there (below; #757).
 - The colours (`SHADES`): Toad white with blue or with yellow, Battle T turquoise with orange, the Baby Bowsers their
   shell's green, red or blue with orange, Belltop yellow with crimson. A thing of one colour is white for both the blue
   and the yellow Toad: they have one square on the character select, so only one of them is in a party. Sneak 'n' Snore's barrels have a stencil of each body
@@ -394,8 +394,12 @@ the barrel's hook goes to the middle of the body, the arms are small and still, 
 than the barrel shrinks towards its chin as the body goes down, so none of it shows when the lid is shut. A high head
 sits a little deeper, so Belltop's chin stays behind the rim.
 
-A test needs New Characters on (`party_extras` "On" in `general.json`) and the characters picked by hand, as `COMBINED_CHARACTERS` has only MP3's eight; from
-there the survey's event plays any minigame.
+A test: `COMBINED_EXTRAS`, a look a player (0 blue Toad, 1 Battle T, 2 to 4 Baby Bowser green, red and blue, 5 Belltop,
+6 yellow Toad, `-` none), with `COMBINED_CHARACTERS` saying whom each plays as (0, 1, 6 or 4, as a party gives them), and
+the survey's event for the minigame. Look at each in Mario's or Wario's slot as well as in Luigi's: what is made from
+Luigi's file is right in his. `COMBINED_CHARACTERS=4170,COMBINED_EXTRAS=-5-2` has Belltop as Luigi and Baby Bowser as
+Mario. The menus, the board and MP3's own minigames take no look from it: there New Characters has to be on
+(`party_extras` "On" in `general.json`) and the characters picked by hand.
 
 ## MP1's models, motions and faces
 
@@ -872,7 +876,8 @@ bytes a dir, Mario's 2 to Peach's 7: the dir, the pin's file, the head bone's na
 by the row's dir. A guest's dir of the slot names its head as the slot's character's (A head on something else,
 above), but its pin is Peach's or Luigi's (each pin's dummy has a name of its own: Mario's `114_Bowring0-kaodamy_4`,
 Luigi's `114_Bowring1-kaodamy_2`), so while Bowl Over plays a stand-in's entry takes Peach's or Luigi's dummy's name
-(`bowl_over_heads`), and the ROM's back after. With the wrong dummy's name the pin's face dummy is drawn as a bare
+(`bowl_over_heads`), and the ROM's back after. A Party Extras character's pin is Luigi's in any slot, so its entry takes
+Luigi's too (Baby Bowser's as Mario had no head, #757). With the wrong dummy's name the pin's face dummy is drawn as a bare
 box. Its rules (the explanation's overlay 0x5F, ROM 0x3AB9A0 at 0x80102800) stand the pin players' pins, heads on,
 by a table of their own (ROM 0x3BD0E4, at 0x80113F44: 12 bytes a character, Mario's to DK's, the pin's file 0x0B on
 and pointers to the head bone's and the dummy's names), so a stand-in's row there takes Peach's or Luigi's dummy's

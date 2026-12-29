@@ -72,6 +72,10 @@
 //   COMBINED_CHARACTERS     the first players' characters as MP3's are handed to a guest's minigame, a digit each, MP3's
 //                           numbers (67: Waluigi and Daisy), for a test of MP3's own two in one (MP3's party picks at
 //                           random)
+//   COMBINED_EXTRAS         for a test, the first players' looks of Party Extras' characters in a guest's game, a digit
+//                           each (mp3_extra::Extra: 0 blue Toad, 1 Battle T, 2 to 4 Baby Bowser green, red and blue,
+//                           5 Belltop, 6 yellow Toad; - none), with COMBINED_CHARACTERS saying whom each plays as
+//                           (0 Mario, 1 Luigi, 6 Waluigi or 4 Wario, as in a party)
 //   COMBINED_GUEST_DIRS     for a test, what of Daisy's and Waluigi's MP3 files an MP2 minigame plays them with
 //                           (guest_dirs): 0 none, 1 the pictures, 2 the models, 3 both (3)
 //   COMBINED_MP1            the roulette's pools, as COMBINED_MP2 for MP1's: 0 MP1 not booted, 1 its minigames with
@@ -10012,6 +10016,7 @@ namespace {
     // Its rules (the explanation's overlay 0x5F, ROM 0x3AB9A0 at 0x80102800) draw the pins with their heads again, by
     // their own table (ROM 0x3BD0E4, 12 bytes a character, Mario's to DK's: the pin's file, 0x0B on, and pointers to the
     // same two names): so there the stand-in's row takes Luigi's or Peach's dummy's pointer, else its pin stands faceless.
+    // Party Extras' characters' pins are Luigi's file in every slot (extra_files), so theirs take Luigi's dummy too.
     constexpr int BOWL_OVER = 0x0F; // MP2's minigame
     constexpr uint32_t BOWL_OVER_HEADS = 0x143FC0, BOWL_OVER_ROW = 72, BOWL_OVER_NAMES = 8, BOWL_OVER_NAME = 32;
     constexpr uint32_t BOWL_OVER_RULES = 0x3BD0E4, BOWL_OVER_RULES_ROW = 12, BOWL_OVER_RULES_DUMMY = 8, BOWL_OVER_PIN = 0x0B;
@@ -10045,29 +10050,36 @@ namespace {
         for (int dir = 2; dir <= 7; dir++) {
             memcpy(names[dir], &mp2_rom[row(dir) + BOWL_OVER_NAMES], 2 * BOWL_OVER_NAME);
         }
+        // The slot `c`'s pin, made from the one of `source_dir`, takes `name`'s head on that one's dummy.
+        auto take = [&](int c, int source_dir, const char* name) {
+            const int dir = (int)((uint32_t)MEM_W(0, guest_dirs::CHARACTER_TABLE + c * guest_dirs::ROW_SIZE) >> 16);
+            if (dir < 2 || dir > 7 || dir == source_dir) {
+                return;
+            }
+            for (uint32_t i = BOWL_OVER_NAME; i < 2 * BOWL_OVER_NAME; i++) {
+                write(row(dir) + BOWL_OVER_NAMES + i, (uint8_t)names[source_dir][i]);
+            }
+            fprintf(stderr, "[combined] Bowl Over: dir %d's pin takes %s's head on its dummy %s\n", dir, name,
+                names[source_dir] + BOWL_OVER_NAME);
+            const int mine = rules_row(dir), source = rules_row(source_dir);
+            if (rules && mine >= 0 && mine < mp2::CHARACTERS && source >= 0 && source < mp2::CHARACTERS) {
+                uint8_t to[4];
+                put_u32(to, dummies[source]);
+                for (int i = 0; i < 4; i++) {
+                    write(BOWL_OVER_RULES + BOWL_OVER_RULES_ROW * (uint32_t)mine + BOWL_OVER_RULES_DUMMY + i, to[i]);
+                }
+                fprintf(stderr, "[combined] Bowl Over's rules: pin 0x%X takes %s's head on pin 0x%X's dummy\n",
+                    BOWL_OVER_PIN + mine, name, BOWL_OVER_PIN + source);
+            }
+        };
         for (int c = 0; c < mp2::CHARACTERS; c++) {
+            if (extra_in[c] >= 0) {
+                take(c, 3, extra_guests::name(extra_in[c])); // Luigi's (extra_files)
+                continue;
+            }
             for (const guest_dirs::Guest& g : guest_dirs::guests) {
-                if (g.mp3_character != stand_in[c] || g.dirs[c] == 0) {
-                    continue;
-                }
-                const int dir = (int)((uint32_t)MEM_W(0, guest_dirs::CHARACTER_TABLE + c * guest_dirs::ROW_SIZE) >> 16);
-                if (dir < 2 || dir > 7 || dir == g.source_dir) {
-                    continue;
-                }
-                for (uint32_t i = BOWL_OVER_NAME; i < 2 * BOWL_OVER_NAME; i++) {
-                    write(row(dir) + BOWL_OVER_NAMES + i, (uint8_t)names[g.source_dir][i]);
-                }
-                fprintf(stderr, "[combined] Bowl Over: dir %d's pin takes %s's head on its dummy %s\n", dir, g.name,
-                    names[g.source_dir] + BOWL_OVER_NAME);
-                const int mine = rules_row(dir), source = rules_row(g.source_dir);
-                if (rules && mine >= 0 && mine < mp2::CHARACTERS && source >= 0 && source < mp2::CHARACTERS) {
-                    uint8_t to[4];
-                    put_u32(to, dummies[source]);
-                    for (int i = 0; i < 4; i++) {
-                        write(BOWL_OVER_RULES + BOWL_OVER_RULES_ROW * (uint32_t)mine + BOWL_OVER_RULES_DUMMY + i, to[i]);
-                    }
-                    fprintf(stderr, "[combined] Bowl Over's rules: pin 0x%X takes %s's head on pin 0x%X's dummy\n",
-                        BOWL_OVER_PIN + mine, g.name, BOWL_OVER_PIN + source);
+                if (g.mp3_character == stand_in[c] && g.dirs[c] != 0) {
+                    take(c, g.source_dir, g.name);
                 }
             }
         }
@@ -10481,6 +10493,20 @@ namespace {
     long mp1_pools() {
         static const long mode = env_or("COMBINED_MP1", 1);
         return mode;
+    }
+
+    // The look of Party Extras' character each of MP3's plays as, -1 none; COMBINED_EXTRAS' for a test.
+    mp3_extra::Plays player_extras() {
+        mp3_extra::Plays plays = mp3_character_mods::extras();
+        if (const char* looks = std::getenv("COMBINED_EXTRAS")) {
+            for (int i = 0; i < 4 && looks[i] != '\0'; i++) {
+                const int look = looks[i] - '0', character = minigame.players[i].character;
+                if (look >= 0 && look < extra_guests::LOOKS && character >= 0 && character < (int)plays.size()) {
+                    plays[character] = look;
+                }
+            }
+        }
+        return plays;
     }
 
     // Each player's character in a guest game, which has MP3's first six (both MP2 and MP1): MP3's own two (Waluigi,
@@ -11051,7 +11077,7 @@ extern "C" void mp2_goto_hook(uint8_t* rdram, gpr* overlay, gpr* event, gpr* sta
 
     int characters[4];
     guest_characters(characters);
-    const mp3_extra::Plays extras = mp3_character_mods::extras();
+    const mp3_extra::Plays extras = player_extras();
     std::fill(std::begin(stand_in), std::end(stand_in), -1);
     std::fill(std::begin(extra_in), std::end(extra_in), -1);
     std::fill(std::begin(played), std::end(played), false);
@@ -11423,7 +11449,7 @@ extern "C" void mp1_goto_hook(uint8_t* rdram, gpr* overlay, gpr* event, gpr* sta
     mark_frame = frames[mp1::SLOT];
     int characters[4];
     guest_characters(characters);
-    const mp3_extra::Plays extras = mp3_character_mods::extras();
+    const mp3_extra::Plays extras = player_extras();
     const bool scene = minigame.kind == Kind::Scene || minigame.kind == Kind::Ending || minigame.kind == Kind::Bank;
     for (int i = 0; i < 4; i++) {
         const Player& p = minigame.players[i];
@@ -12547,7 +12573,7 @@ extern "C" void combined_panel_file(uint8_t* rdram, recomp_context* ctx) {
 extern "C" void combined_panel_face(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     const Player* p = guest_player_of((int32_t)ctx->r4);
-    const int look = p != nullptr ? mp3_character_mods::extras()[p->character] : -1;
+    const int look = p != nullptr ? player_extras()[p->character] : -1;
     const uint32_t extra = look >= 0 ? guest_panel_file(guest_dirs::EXTRA_PANEL_FACE | (uint32_t)look) : 0;
     if (extra != 0) {
         ctx->r2 = (gpr)(int32_t)extra;
