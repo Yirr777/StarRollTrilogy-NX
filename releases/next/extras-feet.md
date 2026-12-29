@@ -1,0 +1,1 @@
+- **Belltop and Baby Bowser keep their feet on the ground.** In many of their movements in Mario Party 3 they hung in the air. The game took the unseen spot in their hand that items hang from for their lowest point, and stood them on that. It now goes by what you can see of them.
