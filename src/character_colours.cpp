@@ -97,8 +97,8 @@ namespace {
     // face's texture, a model's plain colours, a picture's cap, body and face.
     enum Place : uint16_t {
         HEAD = 1, BODY = 2, HANDS = 4, FACE = 8, HEAD_PLAIN = 16, BODY_PLAIN = 32, HEAD_PICTURE = 64, BODY_PICTURE = 128,
-        FACE_PICTURE = 256,
-        HEADS = HEAD | HEAD_PLAIN | HEAD_PICTURE, BODIES = BODY | HANDS | BODY_PLAIN | BODY_PICTURE,
+        FACE_PICTURE = 256, TIE_PICTURE = 512,
+        HEADS = HEAD | HEAD_PLAIN, BODIES = BODY | HANDS | BODY_PLAIN, PICTURES = HEAD_PICTURE | BODY_PICTURE | FACE_PICTURE,
     };
     // A piece of a character by its colours: the hues `from` to `to` (below 0 for a span over red) of at least this
     // saturation and of a brightness in `dark` to `light`, in `places`. `flat` is the colour it has where nothing shades it.
@@ -118,39 +118,83 @@ namespace {
             { CAP, 92, 156, 0.4f, 0, 1, 0x008E00, HEADS },
             { SHIRT, 92, 160, 0.4f, 0, 1, 0x008E00, BODIES },
             { OVERALLS, 215, 262, 0.5f, 0, 1, 0x0000FD, BODIES },
-            { SHOES, 15, 42, 0.7f, 0, 0.5f, 0x3F1F00, BODY | BODY_PLAIN | BODY_PICTURE },
+            { SHOES, 15, 42, 0.7f, 0, 0.5f, 0x3F1F00, BODY | BODY_PLAIN },
             NO_BAND, NO_BAND } },
         { { // Peach
             { DRESS, 290, 325, 0.2f, 0, 1, 0xFF79DD, BODIES },
             { TRIM, 329, 350, 0.4f, 0, 1, 0xFF0083, BODIES },
-            { BROOCH, 215, 252, 0.5f, 0, 1, 0x0705DD, BODY | BODY_PLAIN | BODY_PICTURE },
+            { BROOCH, 215, 252, 0.5f, 0, 1, 0x0705DD, BODY | BODY_PLAIN },
             { CROWN, 50, 66, 0.4f, 0, 1, 0xFDFF56, HEAD },
-            { HAIR, 42, 66, 0.5f, 0, 1, 0xE5E500, HEAD_PLAIN | FACE | HEAD_PICTURE | FACE_PICTURE | BODY_PICTURE },
+            { HAIR, 42, 66, 0.5f, 0, 1, 0xE5E500, HEAD_PLAIN | FACE },
             NO_BAND } },
         {},
         { { // Wario
             { CAP, 36, 54, 0.75f, 0, 1, 0xFDBF00, HEADS },
             { SHIRT, 36, 54, 0.75f, 0, 1, 0xFDBF00, BODIES },
             { OVERALLS, 262, 300, 0.5f, 0, 1, 0x7C00BC, BODIES },
-            { EMBLEM, 198, 226, 0.8f, 0, 1, 0x0080FD, HEAD | HEAD_PICTURE },
+            { EMBLEM, 198, 226, 0.8f, 0, 1, 0x0080FD, HEAD },
             NO_BAND, NO_BAND } },
         { { // Donkey Kong
-            { FUR, 8, 25, 0.72f, 0, 1, 0x902F00, HEADS | BODIES | FACE | FACE_PICTURE },
+            { FUR, 8, 25, 0.72f, 0, 1, 0x902F00, HEADS | BODIES | FACE },
             { TIE, -10, 6, 0.8f, 0, 1, 0xE60000, BODIES },
-            { LETTERS, 46, 66, 0.8f, 0.7f, 1, 0xFDFF00, BODY | BODY_PICTURE },
+            { LETTERS, 46, 66, 0.8f, 0.7f, 1, 0xFDFF00, BODY },
             NO_BAND, NO_BAND, NO_BAND } },
         { { // Waluigi
             { CAP, 246, 285, 0.5f, 0.16f, 1, 0x340080, HEADS },
             { SHIRT, 246, 285, 0.5f, 0.16f, 1, 0x340080, BODIES },
             { OVERALLS, 0, 0, WHITE_OR_BLACK, 0, 0.2f, 0x000000, BODY },
             { SHOES, 4, 22, 0.85f, 0.5f, 1, 0xE63300, BODY | BODY_PLAIN },
-            { EMBLEM, 50, 66, 0.8f, 0.5f, 1, 0xFDFF00, HEAD | HEAD_PICTURE },
+            { EMBLEM, 50, 66, 0.8f, 0.5f, 1, 0xFDFF00, HEAD },
             NO_BAND } },
         { { // Daisy
             { DRESS, 40, 58, 0.25f, 0, 1, 0xEFCA11, BODIES },
             { TRIM, 0, 0, WHITE_OR_BLACK, 0.6f, 1, 0xFDFDFD, BODY },
-            { BROOCH, 162, 188, 0.5f, 0, 1, 0x1ABFAF, BODY | BODY_PLAIN | BODY_PICTURE },
-            { HAIR, 12, 34, 0.68f, 0, 1, 0xE37B25, HEAD_PLAIN | HEAD_PICTURE | FACE_PICTURE | BODY_PICTURE },
+            { BROOCH, 162, 188, 0.5f, 0, 1, 0x1ABFAF, BODY | BODY_PLAIN },
+            { HAIR, 12, 34, 0.68f, 0, 1, 0xE37B25, HEAD_PLAIN },
+            NO_BAND, NO_BAND } },
+    };
+    // The same for the pictures, drawn from finer models under coloured lights: a shade of yellow is orange there, one of
+    // pink nearly red. `flat` is what a middling light makes of the piece.
+    constexpr Bands DRAWN[8] = {
+        { { // Mario
+            { CAP, -24, 14, 0.6f, 0, 1, 0xF01800, HEAD_PICTURE },
+            { SHIRT, -24, 14, 0.6f, 0, 1, 0xF01800, BODY_PICTURE },
+            { OVERALLS, 212, 268, 0.5f, 0, 1, 0x1828D8, BODY_PICTURE },
+            NO_BAND, NO_BAND, NO_BAND } },
+        { { // Luigi
+            { CAP, 84, 165, 0.4f, 0, 1, 0x109010, HEAD_PICTURE },
+            { SHIRT, 84, 165, 0.4f, 0, 1, 0x109010, BODY_PICTURE },
+            { OVERALLS, 212, 268, 0.5f, 0, 1, 0x1828D8, BODY_PICTURE },
+            NO_BAND, NO_BAND, NO_BAND } },
+        { { // Peach
+            { DRESS, 288, 352, 0.22f, 0, 1, 0xF878C8, BODY_PICTURE },
+            { BROOCH, 215, 252, 0.5f, 0, 1, 0x101070, BODY_PICTURE },
+            { HAIR, 27, 68, 0.72f, 0, 1, 0xF8C800, PICTURES },
+            NO_BAND, NO_BAND, NO_BAND } },
+        {},
+        { { // Wario
+            { CAP, 18, 66, 0.86f, 0.5f, 1, 0xF8B800, HEAD_PICTURE },
+            { CAP, 48, 70, 0.4f, 0.85f, 1, 0xF8B800, HEAD_PICTURE },
+            { SHIRT, 18, 66, 0.86f, 0.5f, 1, 0xF8B800, BODY_PICTURE },
+            { SHIRT, 48, 70, 0.4f, 0.85f, 1, 0xF8B800, BODY_PICTURE },
+            { OVERALLS, 262, 326, 0.5f, 0, 1, 0x9018B0, BODY_PICTURE },
+            { EMBLEM, 200, 250, 0.6f, 0, 1, 0x182880, HEAD_PICTURE } } },
+        { { // Donkey Kong
+            { FUR, 8, 27, 0.82f, 0, 1, 0xA83800, PICTURES },
+            { TIE, -10, 6, 0.8f, 0, 1, 0xE00000, BODY_PICTURE },
+            { TIE, -14, 24, 0.8f, 0, 1, 0xFF2800, TIE_PICTURE },
+            { LETTERS, 46, 66, 0.7f, 0.7f, 1, 0xFDFF00, BODY_PICTURE | TIE_PICTURE },
+            NO_BAND, NO_BAND } },
+        { { // Waluigi
+            { CAP, 240, 290, 0.45f, 0.12f, 1, 0x5020A0, HEAD_PICTURE },
+            { SHIRT, 240, 290, 0.45f, 0.12f, 1, 0x5020A0, BODY_PICTURE },
+            { EMBLEM, 46, 70, 0.6f, 0.5f, 1, 0xE8E000, HEAD_PICTURE },
+            NO_BAND, NO_BAND, NO_BAND } },
+        { { // Daisy
+            { DRESS, 40, 66, 0.25f, 0.4f, 1, 0xF8D030, BODY_PICTURE },
+            { DRESS, 27, 42, 0.7f, 0.66f, 1, 0xF8D030, BODY_PICTURE },
+            { BROOCH, 162, 215, 0.5f, 0, 1, 0x28B0D8, BODY_PICTURE },
+            { HAIR, 8, 34, 0.6f, 0, 1, 0xA05020, PICTURES },
             NO_BAND, NO_BAND } },
     };
 
@@ -200,11 +244,22 @@ namespace {
         }
         return out;
     }
+    // The same in a picture, by how light it is alone: its shades are of other hues.
+    Rgb drawn(const Rgb& was, const Band& b, const Rgb& to) {
+        const float light = luma(was) / luma(rgb(b.flat)), strength = std::min(std::pow(light, luma(to) > 0.7f ? 0.6f : 1.0f), 1.1f);
+        const float white = std::min(std::max(light - 1.1f, 0.0f) * 60, 70.0f);
+        Rgb out;
+        for (int i = 0; i < 3; i++) {
+            out.c[i] = std::min(255.0f, to.c[i] * strength + white);
+        }
+        return out;
+    }
     // A colour of `who` at `place` in `look`.
     Rgb worn(const Rgb& was, int who, const Look& look, uint16_t place) {
         float most = 0;
         const Band* mine = nullptr;
-        for (const Band& b : WEARS[who]) {
+        const bool picture = (place & (PICTURES | TIE_PICTURE)) != 0;
+        for (const Band& b : (picture ? DRAWN : WEARS)[who]) {
             if (b.piece < 0 || (b.places & place) == 0) {
                 continue;
             }
@@ -217,7 +272,7 @@ namespace {
         if (mine == nullptr || look[mine->piece] == OWN) {
             return was;
         }
-        const Rgb now = turned(was, *mine, rgb(look[mine->piece]));
+        const Rgb to = rgb(look[mine->piece]), now = picture ? drawn(was, *mine, to) : turned(was, *mine, to);
         Rgb out;
         for (int i = 0; i < 3; i++) {
             out.c[i] = was.c[i] + (now.c[i] - was.c[i]) * most;
@@ -752,6 +807,196 @@ namespace {
         return parts;
     }
 
+    // The place each pixel of a part has, 0 for one that is nobody's clothes. The cap's and the shirt's are told apart by
+    // the patches they are in: one that is mostly above the nose is a cap, however low a bowed head has it.
+    std::vector<uint16_t> places_of(const Part& p, auto&& colour) {
+        std::vector<uint16_t> places(p.w * p.h);
+        const int left = p.left, right = std::min(p.right, p.w), top = p.top, bottom = std::min(p.bottom, p.h);
+        for (int y = top; y < bottom; y++) {
+            for (int x = left; x < right; x++) {
+                places[y * p.w + x] = p.kind == character_files::FACE_ONLY ? FACE : p.kind == character_files::TIE_ONLY ? TIE_PICTURE
+                    : y < p.nose ? HEAD_PICTURE : p.kind != character_files::HEAD_ONLY && (y >= p.chin || x < p.face_left
+                    || x >= p.face_right) ? BODY_PICTURE : FACE_PICTURE;
+            }
+        }
+        if (p.kind == character_files::FACE_ONLY || p.kind == character_files::TIE_ONLY) {
+            return places;
+        }
+        const auto patch = [&](std::vector<int> group, std::vector<bool>& seen, auto&& of_it) {
+            for (size_t n = 0; n < group.size(); n++) {
+                const int x = group[n] % p.w, y = group[n] / p.w;
+                for (const auto& [dx, dy] : { std::pair{ 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) {
+                    const int at = (y + dy) * p.w + x + dx;
+                    if (x + dx >= 0 && x + dx < p.w && y + dy >= 0 && y + dy < p.h && !seen[at] && of_it(at)) {
+                        seen[at] = true;
+                        group.push_back(at);
+                    }
+                }
+            }
+            return group;
+        };
+        const bool man = p.who == MARIO || p.who == LUIGI || p.who == WARIO || p.who == WALUIGI;
+        std::vector<uint16_t> out = places;
+        struct Patch { std::vector<int> on; int high = 0, low = 0, full = 0, first = 1 << 30, last = 0, from = 1 << 30, to = 0; float bright = 0; };
+        for (size_t n = 0; n < BANDS; n++) {
+            const Band& band = DRAWN[p.who][n];
+            const bool cap = man && band.piece == CAP, fur = p.who == DK && band.piece == FUR;
+            if (band.piece < 0 || (band.places != BODY_PICTURE && !cap && !fur) || (man && band.piece == SHIRT) // a shirt is as the cap
+                || (n > 0 && cap && DRAWN[p.who][n - 1].piece == CAP)) {                                // seen with the first
+                continue;
+            }
+            const Band* shine = cap && DRAWN[p.who][n + 1].piece == CAP ? &DRAWN[p.who][n + 1] : nullptr;
+            const auto part = [&](int i) { return std::max(share(colour(i), band), shine ? share(colour(i), *shine) : 0); };
+            const auto cloth = [&](int i) { return places[i] != 0 && part(i) > 0.5f; };
+            std::vector<bool> seen(p.w * p.h);
+            std::vector<Patch> patches;
+            for (int start = 0; start < p.w * p.h; start++) {
+                if (seen[start] || !cloth(start)) {
+                    continue;
+                }
+                seen[start] = true;
+                Patch q{ patch({ start }, seen, cloth) };
+                for (int i : q.on) {
+                    const Rgb c = colour(i);
+                    q.high += i / p.w < p.nose;
+                    q.low += places[i] == BODY_PICTURE;
+                    q.full += share(c, band) > 0.5f;
+                    q.first = std::min(q.first, i / p.w);
+                    q.last = std::max(q.last, i / p.w);
+                    q.from = std::min(q.from, i % p.w);
+                    q.to = std::max(q.to, i % p.w);
+                    q.bright = std::max(q.bright, std::max({ c.c[0], c.c[1], c.c[2] }));
+                }
+                patches.push_back(std::move(q));
+            }
+            const auto top_one = std::ranges::max_element(patches, {}, &Patch::high);
+            std::vector<bool> placed(p.w * p.h);
+            for (const Patch& q : patches) {
+                const int size = (int)q.on.size();
+                // The cap itself, and what a letter or a hand cuts off it. A shine alone, below it,
+                // is an ear's or a cheek's.
+                const bool main = &q == &*top_one, of_it = main || 10 * size >= (int)top_one->on.size()
+                    || (q.from >= top_one->from && q.to <= top_one->to && q.first >= top_one->first && q.last <= top_one->last);
+                const bool beside = 2 * (q.first + q.last) < top_one->first + 3 * top_one->last;
+                const bool skin = 2 * q.full < size && !(of_it && beside);
+                // Donkey Kong's mouth is as red as his tie, and darker.
+                const uint16_t place = band.piece == TIE ? (q.bright < 140 ? FACE_PICTURE : BODY_PICTURE)
+                    : fur ? (200 * size < p.w * p.h ? 0 : HEAD_PICTURE) // nor is a shade of his bare hands fur
+                    : cap && !skin && ((10 * q.high >= 6 * size && of_it) || (main && 5 * q.high >= size && 10 * q.last < 9 * p.h)) ? HEAD_PICTURE
+                    : (10 * q.low >= 4 * size || (q.last >= bottom - 2 && 10 * q.high < 6 * size)) && !skin && // a hand can hide the chin
+                       p.kind != character_files::HEAD_ONLY ? BODY_PICTURE : 0;
+                for (int i : q.on) {
+                    for (int d = 0; place != 0 && d < 9; d++) { // and its edge
+                        const int x = i % p.w + d % 3 - 1, y = i / p.w + d / 3 - 1, at = y * p.w + x;
+                        if (x >= 0 && x < p.w && y >= 0 && y < p.h && places[at] != 0 && (d == 4 || !cloth(at))) {
+                            out[at] = place;
+                            placed[at] = true;
+                        }
+                    }
+                }
+            }
+            for (int i = 0; (cap || fur) && i < p.w * p.h; i++) {
+                if (!placed[i] && part(i) > 0 && (shine || fur || places[i] != BODY_PICTURE)) {
+                    out[i] = 0;
+                }
+            }
+        }
+        // Mario's M and Luigi's L keep their colour: what the outline of a white disc in the cap goes round.
+        const auto white = [&](int i) {
+            const Rgb c = colour(i);
+            const float hi = std::max({ c.c[0], c.c[1], c.c[2] }), lo = std::min({ c.c[0], c.c[1], c.c[2] });
+            return hi > 180 && lo > 0.5f * hi;
+        };
+        std::vector<bool> seen(p.w * p.h);
+        for (int start = 0; (p.who == MARIO || p.who == LUIGI) && start < p.w * p.h; start++) {
+            if (seen[start] || places[start] != HEAD_PICTURE || !white(start)) {
+                continue;
+            }
+            // The white, whatever strokes cut it in pieces.
+            std::vector<int> disc = { start };
+            seen[start] = true;
+            for (size_t n = 0; n < disc.size(); n++) {
+                for (int d = 0; d < 25; d++) {
+                    const int x = disc[n] % p.w + d % 5 - 2, y = disc[n] / p.w + d / 5 - 2, at = y * p.w + x;
+                    if (x >= left && x < right && y >= top && y < bottom && !seen[at] && places[at] == HEAD_PICTURE && white(at)) {
+                        seen[at] = true;
+                        disc.push_back(at);
+                    }
+                }
+            }
+            // Its outline, `disc` in order of rows: left of no line from one corner to the next.
+            std::ranges::sort(disc);
+            const auto turn = [&](int a, int b, int c) {
+                return (b % p.w - a % p.w) * (c / p.w - a / p.w) - (b / p.w - a / p.w) * (c % p.w - a % p.w);
+            };
+            std::vector<int> outline;
+            for (int way = 0; way < 2; way++, std::ranges::reverse(disc)) {
+                const size_t from = outline.size();
+                for (int i : disc) {
+                    while (outline.size() >= from + 2 && turn(outline[outline.size() - 2], outline.back(), i) >= 0) {
+                        outline.pop_back();
+                    }
+                    outline.push_back(i);
+                }
+                outline.pop_back();
+            }
+            const auto inside = [&](int i) {
+                for (size_t n = 0; n < outline.size(); n++) {
+                    if (turn(outline[n], outline[(n + 1) % outline.size()], i) > 0) {
+                        return false;
+                    }
+                }
+                return outline.size() > 2;
+            };
+            // It is a disc in the cap if the cap is most of what is round it: an eye or a glove is not.
+            int round = 0, cloth = 0;
+            std::vector<int> letter;
+            for (int i = 0; i < p.w * p.h; i++) {
+                if (inside(i)) {
+                    letter.push_back(i);
+                    continue;
+                }
+                for (int d : { -1, 1, -p.w, p.w }) {
+                    if (i + d >= 0 && i + d < p.w * p.h && inside(i + d)) {
+                        const Rgb c = colour(i);
+                        round++;
+                        cloth += out[i] == HEAD_PICTURE && (share(c, DRAWN[p.who][0]) > 0.3f || std::max({ c.c[0], c.c[1], c.c[2] }) < 130);
+                        break;
+                    }
+                }
+            }
+            for (int i : letter) {
+                out[i] = 3 * cloth >= 2 * round && 4 * letter.size() < places.size() ? 0 : out[i];
+            }
+        }
+        // What it is before, of the plain colour the picture's sides have most of.
+        if (p.kind == character_files::ON_DISC) {
+            std::vector<std::pair<Rgb, int>> colours;
+            const auto side = [&](int i) { return i % p.w < p.w / 8 || i % p.w >= p.w - p.w / 8; };
+            for (int i = 0; i < p.w * p.h; i++) {
+                const Rgb c = colour(i);
+                const float hi = std::max({ c.c[0], c.c[1], c.c[2] }), lo = std::min({ c.c[0], c.c[1], c.c[2] });
+                if (!side(i) || hi < 60 || lo > 0.7f * hi) {
+                    continue;
+                }
+                const auto same = std::find_if(colours.begin(), colours.end(), [&](const auto& s) { return s.first == c; });
+                same == colours.end() ? (void)colours.push_back({ c, 1 }) : (void)same->second++;
+            }
+            const auto disc = std::ranges::max_element(colours, {}, [](const auto& c) { return c.second; });
+            std::vector<bool> on(p.w * p.h);
+            for (int i = 0; disc != colours.end() && i < p.w * p.h; i++) {
+                if (side(i) && !on[i] && colour(i) == disc->first) {
+                    on[i] = true;
+                    patch({ i }, on, [&](int at) { return colour(at) == disc->first; });
+                }
+            }
+            for (int i = 0; i < p.w * p.h; i++) {
+                out[i] = on[i] ? 0 : out[i];
+            }
+        }
+        return out;
+    }
+
     bool picture(std::span<uint8_t> f, const std::vector<Part>& parts, const int (&colours)[8]) {
         const int bits = f[0x19], count = f[0x1A] == 0 ? 256 : f[0x1A];
         const size_t palette = u32(f, 0xC);
@@ -783,39 +1028,15 @@ namespace {
                 return Rgba16::read(&ink[2 * i]);
             }
             const size_t entry = palette + 2 * (size_t)Pixels{ ink, bits }.get(i);
-            return entry + 2 <= f.size() ? Rgba16::read(&f[entry]) : Rgb{};
+            return entry + 2 <= f.size() && (f[entry + 1] & 1) != 0 ? Rgba16::read(&f[entry]) : Rgb{}; // a clear one is black
         };
         for (const Part& p : parts) {
             const size_t from = (p.at - start) * 8 / bits;
             const auto here = [&](int i) { return colour(from + i); };
-            const std::vector<bool> letter = p.kind == character_files::PORTRAIT || p.kind == character_files::ON_DISC
-                ? letters(p.w, p.h, p.who, here) : std::vector<bool>(p.w * p.h);
-            Rgb disc{ { -1, -1, -1 } };
-            if (p.kind == character_files::ON_DISC) { // its colour is the commonest but the clear corners'
-                std::vector<std::pair<Rgb, int>> seen;
-                for (int i = 0; i < p.w * p.h; i++) {
-                    const Rgb c = here(i);
-                    if (std::max({ c.c[0], c.c[1], c.c[2] }) < 40) {
-                        continue;
-                    }
-                    const auto same = std::find_if(seen.begin(), seen.end(), [&](const auto& s) { return s.first == c; });
-                    same == seen.end() ? (void)seen.push_back({ c, 1 }) : (void)same->second++;
-                }
-                int most = 0;
-                for (const auto& [c, count] : seen) {
-                    if (count > most) {
-                        most = count, disc = c;
-                    }
-                }
-            }
-            for (int y = p.top; y < std::min(p.bottom, p.h); y++) {
-                for (int x = p.left; x < std::min(p.right, p.w); x++) {
-                    const int i = y * p.w + x;
-                    if (letter[i] || here(i) == disc) {
-                        continue;
-                    }
-                    mine[from + i] = { (int8_t)p.who, (uint16_t)(p.kind == character_files::FACE_ONLY ? FACE
-                        : y < p.nose ? HEAD_PICTURE : y >= p.chin || x < p.face_left || x >= p.face_right ? BODY_PICTURE : FACE_PICTURE) };
+            const std::vector<uint16_t> places = places_of(p, here);
+            for (int i = 0; i < p.w * p.h; i++) {
+                if (places[i] != 0) {
+                    mine[from + i] = { (int8_t)p.who, places[i] };
                 }
             }
         }
