@@ -69,6 +69,8 @@ std::vector<uint8_t> combined_own_files();
 void combined_use_own_files(const std::vector<uint8_t>& bytes);
 // src/combined.cpp: MP2's and MP1's boots, once, at MP3's first pad flush.
 void combined_boot_guests(uint8_t* rdram);
+// src/combined.cpp: MP3's party setup, the characters in the outfits chosen there.
+void combined_dress_setup(uint8_t* rdram);
 
 namespace {
     constexpr int GAMES = 3; // the runtime's slots: MP3, MP2, MP1
@@ -183,6 +185,7 @@ extern "C" void __wrap_mp_netplay_flush(uint8_t* rdram, recomp_context* ctx) {
     hand_facts(rdram, io, slot, uint32_t(ctx->r2) != 0);
     if (slot == 0) {
         combined_boot_guests(rdram); // their own pad flushes come here in turn, on the match's next frames
+        combined_dress_setup(rdram);
     }
 }
 
