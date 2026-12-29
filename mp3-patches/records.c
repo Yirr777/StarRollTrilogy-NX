@@ -77,6 +77,7 @@ s32 logo_tabs_show(s32 left, s32 game, s32 right, s32 pages, s32 page, s32 y);
 void logo_tabs_hide(void);
 
 s16 func_8000B838_main(s32);
+s16 func_80055810_main(void*);
 s16 InitEspriteSlot(s16, u16, u16);
 void func_8000BB54_main(u16);
 void func_8000BB94_main(u16);
@@ -178,11 +179,41 @@ s32 castle_turned(s32 page, s32 pressed) {
     return (page + (pressed & BUTTON_R ? 1 : castle_game_count - 1)) % castle_game_count;
 }
 
+// ---- The green one's sheet without its PARTY MODE RESULTS banner, for the coin bank's page, which is no result. The picture
+// (its file 0xE/0x2E, 278x210, a byte a pixel) has only its two greens' stripes behind the banner, a row each. The rows
+// under it, to the dark panel's top, go too: there the shell on the panel comes out over it, cut off flat by the banner.
+#define SHEET_W 278
+#define SHEET_H 210
+#define SHEET_PIXELS 0x20  // where the file has its pixels' offset
+#define BANNER_LEFT 34
+#define BANNER_RIGHT 250
+#define BANNER_TOP 6
+#define BANNER_BOTTOM 33
+
+static s16 bank_sheet(s32 file) {
+    u8* data = DataRead(file);
+    s16 sprite;
+    s32 x, y;
+
+    if (*(u16*)(data + 0x14) == SHEET_W && *(u16*)(data + 0x16) == SHEET_H) {
+        u8* pixels = data + *(u32*)(data + SHEET_PIXELS);
+
+        for (y = BANNER_TOP; y < BANNER_BOTTOM; y++) {
+            for (x = BANNER_LEFT; x < BANNER_RIGHT; x++) {
+                pixels[y * SHEET_W + x] = 1 + (y & 1);
+            }
+        }
+    }
+    sprite = func_80055810_main(data);
+    DataClose(data);
+    return sprite;
+}
+
 // ---- What both sheets do: the sheet opening and closing, and a line's flash, a white bar that fades off it.
-static s16 sheet_make(s32 file, s16 x, s16 y, s16* sprite) {
+static s16 sheet_make(s32 file, s32 bank, s16 x, s16 y, s16* sprite) {
     s16 slot;
 
-    *sprite = func_8000B838_main(file);
+    *sprite = bank ? bank_sheet(file) : func_8000B838_main(file);
     slot = InitEspriteSlot(*sprite, 0, 1);
     func_8000BBD4_main(slot, x, y);
     func_8000BCC8_main(slot, 0x8000);
@@ -413,7 +444,7 @@ RECOMP_PATCH void func_80107F50_option(s32 file, s16 x, s16 y) {
     castle_games[castle_game_count++] = GAME_MP3;
 
     HuPrcSleep(3);
-    sheet = sheet_make(file, x, y, &sprite);
+    sheet = sheet_make(file, FALSE, x, y, &sprite);
     do {
         game = castle_games[page];
         count = game == GAME_MP3 ? LINES : guest_records(game, &ids);
@@ -976,7 +1007,7 @@ RECOMP_PATCH void func_8010C3E4_option(s32 file, s16 x, s16 y) {
     castle_games[castle_game_count++] = bank_chosen ? PAGE_BANK : GAME_MP3; // the bank's is alone, with no tabs
 
     HuPrcSleep(3);
-    sheet = sheet_make(file, x, y, &sprite);
+    sheet = sheet_make(file, bank_chosen, x, y, &sprite);
     face_sprite = func_8000B838_main(SPRITE_FACES);
     for (i = 0; i < CHARACTERS; i++) {
         faces[i] = InitEspriteSlot(face_sprite, 0, 1);

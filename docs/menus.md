@@ -212,7 +212,7 @@ has come up in a party.
   question, MP3's Battle Royal Map or Duel Map, has a third choice below them, Bank (`maps_text_make`,
   `func_8011345C_option`), in a box a line taller while it is asked (`box_lines`: each of a window's three text bitmaps
   has a drawn height of its own, and the box is a picture that is scaled). It opens the coin bank's sheet (`PAGE_BANK`,
-  `bank_page`), one page with no tabs, where L and R do nothing: its coins, the Stars that came in and what they are
+  `bank_page`), the green one without its PARTY MODE RESULTS banner (`bank_sheet`), one page with no tabs, where L and R do nothing: its coins, the Stars that came in and what they are
   for, A for the costumes, Z for the characters' colours and START for the special banks it sells. An online match has
   no such choice, since the bank is each PC's own.
 - **The castle's Sound Room.** Toad's Music Box and the Parrot Box, in the same castle, have pages for each game too,
