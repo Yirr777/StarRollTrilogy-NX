@@ -315,6 +315,7 @@ static const Mp2Minigame mp1_1v3[] = {
 static const Mp2Minigame mp1_2v2[] = {
     { 0x1D, "\x0B" "Bobsled Run", TRUE },
     { 0x27, "\x0B" "Desert Dash", FALSE },
+    { 0x2A, "\x0B" "Bombsketball", TRUE },
     { 0x2F, "\x0BHandcar Havoc", FALSE },
     { 0x31, "\x0B" "Deep Sea Divers", TRUE },
 };

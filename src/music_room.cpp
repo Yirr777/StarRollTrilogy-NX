@@ -110,6 +110,16 @@ namespace {
         return out;
     }
 
+    // A title of MP2's as the other games' pages write theirs: its characters' are in capitals (MARIO, DONKEY KONG), the
+    // rest already so and left as they are.
+    std::string title_case(std::string text) {
+        auto capital = [](char c) { return c >= 'A' && c <= 'Z'; };
+        for (size_t i = text.size(); i-- > 1;) {
+            if (capital(text[i]) && capital(text[i - 1])) text[i] += 'a' - 'A';
+        }
+        return text;
+    }
+
     int page_count(Kind kind, int game) {
         if (game == MP2) return (int)(kind == SONGS ? mp2_songs : mp2_sounds).size();
         return kind == SONGS ? (int)(std::size(mp1_songs) + ROWS - 1) / ROWS : (int)mp1_sounds.size();
@@ -121,7 +131,7 @@ namespace {
             const auto& pages = kind == SONGS ? mp2_songs : mp2_sounds;
             for (int i = 0; i < page; i++) p.first += pages[i].ids.size();
             p.rows = lines(MP2, pages[page].message);
-            p.title = p.rows.front();
+            p.title = title_case(p.rows.front());
             p.rows.erase(p.rows.begin());
             p.rows.resize(pages[page].ids.size());
         } else if (kind == SONGS) {
