@@ -2479,7 +2479,7 @@ extern "C" void combined_board_pick(uint8_t* rdram, recomp_context* ctx) {
     }
 }
 
-// The player's MP1 party options, as party setup's rows set them (mp3-patches/mp1_options.c), kept for the next party:
+// The player's MP1 party options, as party setup's rows set them (mp3-patches/party_options.c), kept for the next party:
 // on an MP1 board MP1's six blocks on and the item shops and battle spaces, which MP1 hadn't, off (0x40, 0x80) until
 // they are changed; on MP2's and MP3's, whose games haven't the blocks and whose boards have shops and battle spaces of
 // their own, the blocks alone, all off.

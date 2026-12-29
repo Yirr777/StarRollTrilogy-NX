@@ -299,7 +299,7 @@ marks each of MP1's and MP2's as in the easier set or not.
 
 They are rows on the party's setup, after Bonus, whichever game's board was picked. MP3 asks its rules one
 at a time (msetup, overlay 0x78: the number of turns, the Mini-Game option, Bonus, each a step of
-`func_80107FB4_msetup`'s table), so `mp3-patches/mp1_options.c` patches Bonus's step (`func_80107E48_msetup`) to ask
+`func_80107FB4_msetup`'s table), so `mp3-patches/party_options.c` patches Bonus's step (`func_80107E48_msetup`) to ask
 them after it: Tumble says "Choose this board's Mario Party options.", and an MP3 window beside him lists the seven
 (nine on an MP1 board), each with On or Off, and OK. A on a row turns it on or off, OK goes on to MP3's "Are these settings OK?", B goes back
 to Bonus. MP1's rows need MP1's ROM and the Bomb's MP2's; with neither there are no rows, and Bonus goes straight to "Are these settings OK?". Duel's setup, whose
