@@ -831,9 +831,8 @@ namespace {
             { { { 250, 275, 0.5f, 0.5f, HEAD }, { 250, 275, 0.5f, 0.5f, BODY }, { 0, 360, 0, 0, BODY } } } },
         { "C002_000b-bmerge10_1", {}, false, { { { 42, 56, 0.6f, 0.95f, BODY }, {}, {} } } },
     };
-    constexpr uint32_t OWN = 0xFFFFFFFF; // the piece as it is
-    // By outfit and character, their pieces: a man's hat, shirt and overalls; Peach's dress, its trim and her sleeves;
-    // Yoshi's skin and his shoes; DK's fur and tie; Daisy's dress.
+    constexpr uint32_t OWN = COMBINED_OUTFIT_OWN; // the piece as it is
+    // By outfit and character, their pieces (combined_outfit_colours).
     constexpr uint32_t OUTFIT_COLOURS[OUTFITS][8][PIECES] = {
         // Peach's Birthday Cake: a wedding party.
         { { 0x202024, 0xF4F4F4, 0x202024 }, { 0x202024, 0xF4F4F4, 0x202024 }, { 0xFAFAFA, 0xFF9CCC, 0xFAFAFA },
@@ -968,6 +967,15 @@ namespace {
             at = bits == 8 ? v : i % 2 ? (uint8_t)((at & 0xF0) | v) : (uint8_t)((at & 0x0F) | v << 4);
         }
     }
+}
+
+std::array<uint32_t, 3> combined_outfit_colours(int character, int outfit) {
+    static_assert(PIECES == 3);
+    if (character < 0 || character > 7 || outfit < 0 || outfit >= OUTFITS) {
+        return { OWN, OWN, OWN };
+    }
+    const uint32_t* c = OUTFIT_COLOURS[outfit][character];
+    return { c[0], c[1], c[2] };
 }
 
 std::vector<uint8_t> combined_outfit(const std::vector<uint8_t>& form, int character, int outfit) {
