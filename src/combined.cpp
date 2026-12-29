@@ -7698,7 +7698,10 @@ namespace {
         // Waluigi and Daisy number their meshes as MP1's Luigi and Peach do (each MP1's model's names, in its order),
         // so while Shy Guy Says plays the stand-in's row is their source's (Luigi's 9 and 12, Peach's 5 and 8) and its
         // files their source's flag hands: Peach's in Daisy's hands, Luigi's made Waluigi's (append_flags) in his.
-        constexpr uint32_t FLAG_HANDS = 0x1E0778;
+        // Its rules (the explanation's overlay 0x6F, ROM 0x2DB2A0 at 0x800F65E0) show the players with the same flags, by
+        // a copy of the table of their own (ROM 0x2F3B08), so a row goes in both: with the stand-in's there, the players
+        // MP1 doesn't have stood on that page with empty hands (issue #758).
+        constexpr uint32_t FLAG_HANDS = 0x1E0778, FLAG_HANDS_RULES = 0x2F3B08;
         constexpr uint8_t FLAG_HANDS_BYTES[SLOTS * 4] = { 0, 9, 0, 12, 0, 9, 0, 12, 0, 5, 0, 8, 0, 4, 0, 7, 0, 9,
             0, 11, 0, 5, 0, 8 };
 
@@ -7880,8 +7883,9 @@ namespace {
             }
 
             // Shy Guy Says' flags: Luigi's in their hands, whose cuffs the green of his texture tells from his gloves.
-            if (FLAG_HANDS + sizeof(FLAG_HANDS_BYTES) <= rom.size()
-                && memcmp(&rom[FLAG_HANDS], FLAG_HANDS_BYTES, sizeof(FLAG_HANDS_BYTES)) == 0) {
+            if (FLAG_HANDS_RULES + sizeof(FLAG_HANDS_BYTES) <= rom.size()
+                && memcmp(&rom[FLAG_HANDS], FLAG_HANDS_BYTES, sizeof(FLAG_HANDS_BYTES)) == 0
+                && memcmp(&rom[FLAG_HANDS_RULES], FLAG_HANDS_BYTES, sizeof(FLAG_HANDS_BYTES)) == 0) {
                 const int own[2] = { FLAG_HANDS_BYTES[4 + 1], FLAG_HANDS_BYTES[4 + 3] };
                 for (const int first : { RED_FLAGS, WHITE_FLAGS }) {
                     const std::vector<uint8_t> flags = file_of(FLAGS_DIR, (uint32_t)(first + 1));
@@ -8049,13 +8053,26 @@ namespace {
             }
         }
 
+        // The meshes MP1's character `slot` holds Shy Guy Says' flags by, in it and on its rules page.
+        void hold_flags(int slot, uint8_t right, uint8_t left) {
+            const uint8_t row[4] = { 0, right, 0, left };
+            for (const uint32_t table : { FLAG_HANDS, FLAG_HANDS_RULES }) {
+                for (uint32_t i = 0; i < 4; i++) {
+                    const uint32_t at = table + 4 * (uint32_t)slot + i;
+                    mp1_rom_kept.writes(at);
+                    rom_kept.push_back({ at, mp1_rom[at] });
+                    mp1_rom[at] = row[i];
+                }
+            }
+        }
+
         // In Shy Guy Says, MP1's character `stand_in` played by MP3's `character`: their source's flag hands.
         void dress_flags(uint8_t* rdram, int stand_in, int character) {
             for (const Guest& g : guests) {
                 const int source = (int)(std::find(std::begin(SLOT_DIRS), std::end(SLOT_DIRS), g.source_dir)
                     - SLOT_DIRS);
                 if (g.mp3_character != character || stand_in < 0 || stand_in >= SLOTS || source >= SLOTS
-                    || mp1_rom == nullptr || FLAG_HANDS + sizeof(FLAG_HANDS_BYTES) > mp1_rom_size) {
+                    || mp1_rom == nullptr || FLAG_HANDS_RULES + sizeof(FLAG_HANDS_BYTES) > mp1_rom_size) {
                     continue;
                 }
                 const uint32_t dir = (uint32_t)MEM_W(FLAGS_DIR * 4, (gpr)(int32_t)MEM_W(0, FS_DIRS));
@@ -8073,7 +8090,8 @@ namespace {
                 };
                 bool same = true;
                 for (uint32_t i = 0; i < sizeof(FLAG_HANDS_BYTES); i++) {
-                    same = same && own_byte(FLAG_HANDS + i) == FLAG_HANDS_BYTES[i];
+                    same = same && own_byte(FLAG_HANDS + i) == FLAG_HANDS_BYTES[i]
+                        && own_byte(FLAG_HANDS_RULES + i) == FLAG_HANDS_BYTES[i];
                 }
                 if (!same || MP1_FS + (size_t)dir + 4 > rom.size()
                     || be32(rom, MP1_FS + dir) <= WHITE_FLAGS + SLOTS - 1) {
@@ -8089,12 +8107,7 @@ namespace {
                     riders.push_back({ dir, file, own_entry(file) });
                     put_entry(rdram, dir, file, theirs);
                 }
-                for (uint32_t i = 0; i < 4; i++) {
-                    const uint32_t at = FLAG_HANDS + 4 * (uint32_t)stand_in + i;
-                    mp1_rom_kept.writes(at);
-                    rom_kept.push_back({ at, mp1_rom[at] });
-                    mp1_rom[at] = FLAG_HANDS_BYTES[4 * source + i];
-                }
+                hold_flags(stand_in, FLAG_HANDS_BYTES[4 * source + 1], FLAG_HANDS_BYTES[4 * source + 3]);
                 fprintf(stderr, "[combined] MP1's character %d holds Shy Guy Says' flags as %s\n", stand_in, g.name);
             }
         }
@@ -8261,11 +8274,8 @@ namespace {
                 put_entry(rdram, dir, f.file, f.at - (uint32_t)(MP1_FS + dir));
                 flags = flags || f.dir == FLAGS_DIR;
             }
-            for (uint32_t i = 0; flags && i < 4; i++) {
-                const uint32_t at = FLAG_HANDS + 4 * (uint32_t)slot + i;
-                mp1_rom_kept.writes(at);
-                rom_kept.push_back({ at, mp1_rom[at] });
-                mp1_rom[at] = (i & 1) != 0 ? (uint8_t)extra_guests::hand_number(look, i == 1) : 0;
+            if (flags) {
+                hold_flags(slot, (uint8_t)extra_guests::hand_number(look, true), (uint8_t)extra_guests::hand_number(look, false));
             }
         }
 
@@ -10128,6 +10138,13 @@ namespace {
     // turned Daisy's), its row of their numbers left its own.
     constexpr int SHY_GUY_SAYS = 0x36; // MP2's minigame
     constexpr uint32_t SHY_GUY_HANDS = 0x24D6D8, SHY_GUY_FLAGS = 0x24D858;
+    // Its rules (the explanation's overlay 0x60, ROM 0x3BDF60 at 0x80102800) show the players with their flags too, and
+    // hang each by two names (func_8010FA50): the hand's in the player's model and the hand's in the flag model. Both are
+    // tables of pointers, two a character (ROM SHY_GUY_RULES_HANDS and SHY_GUY_RULES_FLAGS), into one room of names. So
+    // that room is filled anew with those the four players need (shy_guy_says_rules), as Face Lift's is (issue #758).
+    constexpr uint32_t SHY_GUY_RULES_HANDS = 0x3CF47C, SHY_GUY_RULES_FLAGS = 0x3CF4AC;
+    constexpr uint32_t SHY_GUY_RULES_ROOM = 0x3CFEE0, SHY_GUY_RULES_ROOM_SIZE = 0xE8;
+    constexpr uint32_t SHY_GUY_RULES_VRAM = 0x80102800 - 0x3BDF60; // from the overlay's ROM address to its RDRAM one
     // Mecha-Marathon (minigame 0x29, its overlay at ROM 0x1F1540, 0x80102800) gives each player the motions of a row
     // of its data (ROM MECHA_MARATHON_MOTIONS, 0x80108068: eight words a character, Mario's to DK's), each a file of
     // the character's dir but the second, the winding up of the Mecha Fly Guy: a file of its dir 0x35 (0x22 + the
@@ -10156,6 +10173,77 @@ namespace {
                 }
             }
         }
+    }
+
+    // After shy_guy_says_hands, whose table has the names of each player's own hands by then.
+    template <typename Write> void shy_guy_says_rules(Write write) {
+        constexpr int DIRS[mp2::CHARACTERS] = { 2, 3, 7, 4, 5, 6 }; // each character's dir: Mario's to DK's
+        constexpr int LUIGI = 1; // whose flag models Party Extras' characters' are made from (extra_files)
+        const std::span<const uint8_t> rom(mp2_rom, mp2_rom_size);
+        if (SHY_GUY_RULES_ROOM + SHY_GUY_RULES_ROOM_SIZE > mp2_rom_size) {
+            return;
+        }
+        std::string flags[mp2::CHARACTERS][2]; // the names in each character's flag models, the right hand's first
+        for (int i = 0; i < 2 * mp2::CHARACTERS; i++) {
+            for (const uint32_t table : { SHY_GUY_RULES_HANDS, SHY_GUY_RULES_FLAGS }) {
+                const uint32_t at = guest_dirs::be32(rom, table + 4 * i) - SHY_GUY_RULES_VRAM;
+                if (at < SHY_GUY_RULES_ROOM || at >= SHY_GUY_RULES_ROOM + SHY_GUY_RULES_ROOM_SIZE) {
+                    fprintf(stderr, "[combined] Shy Guy Says' rules' hands are not at ROM 0x%X: left as they are\n", table);
+                    return;
+                }
+                flags[i / 2][i % 2] = (const char*)&mp2_rom[at]; // the flags' table last
+            }
+        }
+        std::string room;
+        auto pointer = [&](const std::string& name) {
+            const std::string ended = name + '\0';
+            size_t at = room.find(ended);
+            if (at == std::string::npos) {
+                at = room.size();
+                room += ended;
+            }
+            return SHY_GUY_RULES_ROOM + SHY_GUY_RULES_VRAM + (uint32_t)at;
+        };
+        uint32_t pointers[mp2::CHARACTERS][2][2]{}; // a slot's hands', then its flags'
+        bool any = false;
+        for (int c = 0; c < mp2::CHARACTERS; c++) {
+            if (!played[c]) { // nobody reads its names: they take no room
+                continue;
+            }
+            int from = c;
+            for (const guest_dirs::Guest& g : guest_dirs::guests) {
+                if (g.mp3_character == stand_in[c] && g.dirs[c] != 0) {
+                    from = (int)(std::find(std::begin(DIRS), std::end(DIRS), g.source_dir) - DIRS);
+                }
+            }
+            from = extra_in[c] >= 0 ? LUIGI : from < mp2::CHARACTERS ? from : c;
+            any = any || shown(c) >= 6;
+            for (int i = 0; i < 2; i++) {
+                pointers[c][0][i] = pointer((const char*)&mp2_rom[SHY_GUY_HANDS + 0x40 * c + 0x20 * i]);
+                pointers[c][1][i] = pointer(flags[from][i]);
+            }
+        }
+        if (!any) {
+            return;
+        }
+        if (room.size() > SHY_GUY_RULES_ROOM_SIZE) {
+            fprintf(stderr, "[combined] Shy Guy Says' rules' hands take %zu bytes, more than their room: left as they are\n",
+                room.size());
+            return;
+        }
+        for (uint32_t i = 0; i < room.size(); i++) {
+            write(SHY_GUY_RULES_ROOM + i, (uint8_t)room[i]);
+        }
+        for (int c = 0; c < mp2::CHARACTERS; c++) {
+            for (int i = 0; played[c] && i < 4; i++) {
+                uint8_t to[4];
+                put_u32(to, pointers[c][i / 2][i % 2]);
+                for (int k = 0; k < 4; k++) {
+                    write((i < 2 ? SHY_GUY_RULES_HANDS : SHY_GUY_RULES_FLAGS) + 8 * c + 4 * (i % 2) + k, to[k]);
+                }
+            }
+        }
+        fprintf(stderr, "[combined] Shy Guy Says' rules: the players' hands, in %zu bytes of names\n", room.size());
     }
 
     template <typename Write> void mecha_marathon_motions(Write write) {
@@ -10340,6 +10428,7 @@ namespace {
         }
         if (theirs && minigame.kind == Kind::FourPlayer && minigame.id == SHY_GUY_SAYS) {
             shy_guy_says_hands(write);
+            shy_guy_says_rules(write);
         }
         if (theirs && minigame.kind == Kind::FourPlayer && minigame.id == MECHA_MARATHON) {
             mecha_marathon_motions(write);

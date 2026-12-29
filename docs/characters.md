@@ -901,6 +901,14 @@ source's" and "MP2's Mario's file 0x410000 is Waluigi's (Shy Guy Says (flag hand
 `COMBINED_MP2_MINIGAME=0x36` (or 0x29), the 4-player pokes above. A name two models share shows only where one guest
 stands in for the other's source: `COMBINED_CHARACTERS=7136` has Waluigi in Peach's slot beside Daisy.
 
+Shy Guy Says' rules page (overlay 0x60, ROM 0x3BDF60, at 0x80102800) shows the players with their flags too, by tables of
+its own: `func_8010FA50` hangs each flag model by the name of a hand in the player's model (ROM 0x3CF47C, two pointers a
+character) and of the hand in the flag model (ROM 0x3CF4AC, the same but for Wario, whose flag models all name one hand).
+With the stand-in's names there, a guest's or an extra's hands were empty on that page alone (#758). The names are in one
+room (ROM 0x3CFEE0, 0xE8 bytes) with no space for more, so `shy_guy_says_rules` fills it anew with those of the four who
+play, from the minigame's table once `shy_guy_says_hands` has been over it, and points their rows there. An extra's flag
+models are made from Luigi's and keep his names. Stderr's "Shy Guy Says' rules: the players' hands" says it ran.
+
 The survey (above) plays any of them at once, in the place of one of MP3's of its kind: 4-player ones in 0x19's, 1 vs 3
 in 0x01's, 2 vs 2 in 0x0B's, Battle ones in 0x2A's. `COMBINED_CHARACTERS=6712` has Luigi and Peach beside the guests, so
 what was made from theirs stands next to it. MP2's Mecha-Marathon is the event `0x4D500229` (its 0x800FA63C 0x25 while
@@ -1074,6 +1082,11 @@ is loaded (`append_flags`): Luigi's with his doll's turns of `lu_DEF` (green to 
 texture named his own. Stderr's "MP1: Waluigi's Shy Guy Says flag hands at ROM ..." says they were made, and "MP1's
 character 0 holds Shy Guy Says' flags as Waluigi" that a minigame used them. A test: `COMBINED_MP1=2,COMBINED_MP2=0,COMBINED_MP1_MINIGAME=0x28` and
 `COMBINED_CHARACTERS=6767`, the 4-player pokes.
+
+Its rules page (overlay 0x6F, ROM 0x2DB2A0, at 0x800F65E0) shows the players with their flags by a copy of that table of
+its own, at ROM 0x2F3B08. `hold_flags` writes a row in both, for a guest and for an extra; before, only the minigame's
+was written, and their hands were empty while the rules were read (#758). Both pages' test, with a guest and
+two extras: `COMBINED_CHARACTERS=2071,COMBINED_EXTRAS=-5-2` (Peach, Belltop, Daisy, a Baby Bowser).
 
 ### Bowser's cannon
 
