@@ -444,7 +444,7 @@ namespace {
                 return Kind::TwoVsTwo;
             case 0x07: case 0x08: case 0x09: case 0x0B: case 0x0C: case 0x0D: case 0x0E: case 0x41:
                 return Kind::Battle;
-            case 0x39: case 0x3A:
+            case 0x01: case 0x02: case 0x03: case 0x04: case 0x05: case 0x06: case 0x39:
                 return Kind::Item;
             case 0x3B: case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40:
                 return Kind::Duel;
