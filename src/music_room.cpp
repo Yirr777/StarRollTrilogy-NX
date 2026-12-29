@@ -81,7 +81,7 @@ namespace {
         }
         pages.push_back({ "Toad", { { 0x468, "OK" }, { 0x465, "Joy" }, { 0x466, "More Joy" }, { 0x467, "Disappointment" } } });
         pages.push_back({ "Bowser", { { 0x469, "Laugh" }, { 0x46A, "Roar" }, { 0x46B, "Loud Roar" } } });
-        pages.push_back({ "Other Voices", { { 0x43B, "Koopa Troopa" }, { 0x43A, "Boo" }, { 0x41D, "Strike" } } });
+        pages.push_back({ "Other Voices", { { 0x43B, "Chance Time" }, { 0x43A, "Boo" }, { 0x41D, "Strike" } } });
         return pages;
     }
     const std::vector<Mp1Page> mp1_sounds = mp1_sounds_make();

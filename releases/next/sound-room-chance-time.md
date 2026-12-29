@@ -1,0 +1,1 @@
+- **The Sound Room names Mario Party 1's "Chance Time!" as what it is.** The announcer's line on the Parrot Box's Other Voices page was listed as Koopa Troopa. Mario Party 1's own parrot has no Koopa Troopa line. Reported by MoldyPond ([#684](https://github.com/n64hub/mario-party-trinity-recomp/issues/684)).
