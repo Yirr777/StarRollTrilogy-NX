@@ -11,7 +11,7 @@ index a7422cd..25d8397 100644
              // RT64 builds what the game's boot draws with before the game starts (RT64::Application::prepareForGame()).
              void prepare_for_game() override;
 diff --git a/recompui/src/renderer/rt64_render_context.cpp b/recompui/src/renderer/rt64_render_context.cpp
-index 4b1008b..2926b8b 100644
+index 4b1008b..ee585d6 100644
 --- a/recompui/src/renderer/rt64_render_context.cpp
 +++ b/recompui/src/renderer/rt64_render_context.cpp
 @@ -2,6 +2,8 @@
@@ -87,7 +87,7 @@ index 4b1008b..2926b8b 100644
      ultramodern::displaylist_read();
  }
  
-@@ -442,6 +483,32 @@ void renderer::RT64Context::update_screen() {
+@@ -442,6 +483,38 @@ void renderer::RT64Context::update_screen() {
      app->updateScreen();
  }
  
@@ -112,8 +112,14 @@ index 4b1008b..2926b8b 100644
 +
 +    state.framebufferManager.performDiscards(addresses);
 +    state.renderTargetManager.discard(addresses, state.workloadCounter);
-+    // The render thread drops its own as it starts the next display list.
-+    state.drawFbDiscards.insert(state.drawFbDiscards.end(), addresses.begin(), addresses.end());
++    // The render thread has its own, which are dropped here too, once it and the present thread have finished what they
++    // have. Left to the next display list's start (drawFbDiscards), they were dropped again for each frame drawn between
++    // two of the game's, with no lock against the present thread showing that list's first frame from one of them.
++    app->workloadQueue->waitForWorkloadId(state.workloadId);
++    app->presentQueue->waitForPresentId(state.presentId);
++    app->workloadQueue->waitForIdle();
++    app->presentQueue->waitForIdle();
++    app->sharedQueueResources->framebufferManager.performDiscards(addresses);
 +    state.rdramCheckPending = false;
 +}
 +
