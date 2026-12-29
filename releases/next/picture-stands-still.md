@@ -1,0 +1,1 @@
+- **The picture no longer stands still on a busy PC.** When the drawing fell behind the game, the screen could stay on one picture for many seconds while the game and its sound went on, seen in Mario Party 1's Tipsy Tourney and Handcar Havoc. Now every picture that is drawn is shown.

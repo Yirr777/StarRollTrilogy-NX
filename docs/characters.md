@@ -388,6 +388,12 @@ What is only in a character's colours or shape is the extra's own too, by one re
 
 MP1 and MP2 keep one texture of each name, so what is painted is renamed with the look's number.
 
+In Sneak 'n' Snore a player ducks into a barrel made for Mario's body, with the barrel hung on one of its joints. An
+extra's body is another shape, so its movements there are made over once more (`in_barrel` in `src/extra_guests.cpp`):
+the barrel's hook goes to the middle of the body, the arms are small and still, and a head that is wider or taller
+than the barrel shrinks towards its chin as the body goes down, so none of it shows when the lid is shut. A high head
+sits a little deeper, so Belltop's chin stays behind the rim.
+
 A test needs `party_extras` "On" and the characters picked by hand, as `COMBINED_CHARACTERS` has only MP3's eight; from
 there the survey's event plays any minigame.
 

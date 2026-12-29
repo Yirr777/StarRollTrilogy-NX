@@ -23,6 +23,7 @@
 
 #include "board_records.h"
 #include "rewind_state.h"
+#include "../lib/mario-party-3-recomp/src/game/character_mods.h"
 
 namespace {
     constexpr int CHARACTERS = 8;
@@ -139,7 +140,8 @@ extern "C" void combined_board_count(uint8_t* rdram, recomp_context* ctx) {
     if (counts[0] < MOST) {
         counts[0]++;
     }
-    if (chr >= 0 && chr < CHARACTERS && counts[1 + chr] < MOST) {
+    // A Party Extras character's win is not one for the character in whose place it plays, as in MP3's own count.
+    if (chr >= 0 && chr < CHARACTERS && mp3_character_mods::extras()[chr] < 0 && counts[1 + chr] < MOST) {
         counts[1 + chr]++;
     }
     fprintf(stderr, "[combined] %s: %d games finished, this one won by character %d\n", combined_board_file_name(guest),

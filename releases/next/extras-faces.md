@@ -1,0 +1,1 @@
+- **A Party Extra's face on its board panel is on black, as everyone's is.** An extra who took Wario's place had a light grey square behind its face. And a rank's "S" sign could have an extra's head painted over it; it is left alone now ([#653](https://github.com/n64hub/mario-party-trinity-recomp/issues/653)).

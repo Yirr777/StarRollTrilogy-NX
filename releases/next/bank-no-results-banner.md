@@ -1,0 +1,1 @@
+- **The Bank page no longer says Party Mode Results.** The banner over the parties' results was on the Bank's pages too, where it didn't belong. The results still have it. Suggested by MoldyPond ([#724](https://github.com/n64hub/mario-party-trinity-recomp/issues/724)).

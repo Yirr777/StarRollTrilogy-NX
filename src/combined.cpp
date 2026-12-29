@@ -428,8 +428,8 @@ namespace {
             default: return Kind::None;
             }
         }
-        // The kind of one of its 4-player, 1 vs 3, 2 vs 2 and Battle minigames, by mp3-patches/roulette.c's pools: for a
-        // test (COMBINED_MP2_MINIGAME, or the survey's 0x4D50GGII), each ID plays for one of its kind.
+        // The kind of one of its minigames, the 4-player, 1 vs 3, 2 vs 2 and Battle ones by mp3-patches/roulette.c's
+        // pools: for a test (COMBINED_MP2_MINIGAME, or the survey's 0x4D50GGII), each ID plays for one of its kind.
         Kind kind_of(int id) {
             switch (id) {
             case 0x25: case 0x26: case 0x27: case 0x28: case 0x29: case 0x2A: case 0x2B: case 0x2C: case 0x2D: case 0x2E:
@@ -444,6 +444,10 @@ namespace {
                 return Kind::TwoVsTwo;
             case 0x07: case 0x08: case 0x09: case 0x0B: case 0x0C: case 0x0D: case 0x0E: case 0x41:
                 return Kind::Battle;
+            case 0x01: case 0x02: case 0x03: case 0x04: case 0x05: case 0x06: case 0x39:
+                return Kind::Item;
+            case 0x3B: case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40:
+                return Kind::Duel;
             default:
                 return Kind::None;
             }
@@ -12215,8 +12219,9 @@ extern "C" void __wrap_mp_survey_goto(uint8_t* rdram, gpr* overlay, gpr* event, 
         }
     }
     // A script's guest minigame: the survey (MP3's patches/survey.c) taking MP3 to one of its own 4-player, 1 vs 3 or
-    // 2 vs 2 minigames (or a Battle one, for MP2's), the stand-in, with the event 0x4D50GGII ("MP", the game GG, 2 MP2
-    // or 1 MP1, and its minigame's ID II, as roulette.c's pools have it). The guest's is played in its place as one the
+    // 2 vs 2 minigames (or a Battle, Duel or Item one, for MP2's), the stand-in, with the event 0x4D50GGII ("MP", the
+    // game GG, 2 MP2 or 1 MP1, and its minigame's ID II, as roulette.c's pools have it). A Duel's or an Item one's
+    // player is the survey's group 0 and a Duel's other one its group 1. The guest's is played in its place as one the
     // roulette landed on, then MP3 goes on to its results, so a play plan times the guests' minigames as MP3's (a
     // release's pace plan). Nothing but the survey sends that event, and the survey does nothing unless a script asks.
     const bool asked = ((uint32_t)*event >> 16) == 0x4D50 && (int32_t)*overlay >= 0x01 && (int32_t)*overlay <= 0x46;
@@ -12230,6 +12235,16 @@ extern "C" void __wrap_mp_survey_goto(uint8_t* rdram, gpr* overlay, gpr* event, 
     }
     const int index = (int8_t)MEM_B(0, mp3::MINIGAME_INDEX);
     const int type = index >= 1 ? MEM_B((index - 1) * mp3::MINIGAME_SIZE, mp3::MINIGAME_TABLE) : -1;
+    if (asked && (mp3::kind(type) == Kind::Duel || mp3::kind(type) == Kind::Item)) {
+        for (int i = 0; i < 4; i++) {
+            const int group = MEM_B(mp3::GROUP, mp3::PLAYERS + i * mp3::PLAYER_SIZE) & 3;
+            if (group == 0) {
+                MEM_B(0, mp3::CURRENT_PLAYER) = (int8_t)i;
+            } else if (group == 1) {
+                MEM_H(0, mp3::DUEL_OPPONENT) = (int16_t)i;
+            }
+        }
+    }
     const Kind kind = mp3_kind(rdram, type);
     // A guest's when the roulette landed on one of a guest's, MP3's first of the kind standing in for it as the
     // minigame_index.
