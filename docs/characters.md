@@ -779,7 +779,7 @@ eyes, moustache and grin where Luigi's mesh puts its own features, not his (#221
 (8 0xA0, for Bobsled Run, Shell Shocked and Magnet Carta) or his low one (8 0xA2, for Filet Relay and Torpedo Targets,
 whose heads are of the low models' detail), with its textures. In the made file the head's faces give way to MP3's and
 its vertices too, the later faces' and objects' numbers moved along; the head's own textures become MP3's first ones,
-in their names, and those MP3's head has more of are added after the last. Nothing else in these files draws of the
+in MP3's names (a character's colours go by them), and those MP3's head has more of are added after the last. Nothing else in these files draws of the
 head's textures. A `Head` says where the head goes in the mesh's own space: the size, the pitch in degrees and the
 offset between Luigi's head there and the same head in his MP2 player model (3 0xD1, 0xD3), found by a least squares
 fit of the two (the vertices match to about 2 units of a head 60 high). The size is that times 1.2, the scale MP3's

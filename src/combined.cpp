@@ -4009,7 +4009,8 @@ namespace {
             return out;
         }
 
-        std::vector<uint8_t> with_head(const std::vector<uint8_t>& form, const std::vector<uint8_t>& guest, const Head& head);
+        std::vector<uint8_t> with_head(const std::vector<uint8_t>& form, const std::vector<uint8_t>& guest, const Head& head,
+            bool their_names = false);
         std::vector<uint8_t> with_driver(const std::vector<uint8_t>& form, const std::vector<uint8_t>& guest,
             const Driver& driver);
         // A Made or Recoloured file: `form` (an MP2 character's, decoded) with `from`'s head and swaps from `model`
@@ -4017,7 +4018,7 @@ namespace {
         // texture is not as expected.
         std::vector<uint8_t> made(std::vector<uint8_t> form, const Source& from, const std::vector<uint8_t>& model) {
             if (from.head) {
-                form = with_head(form, model, *from.head);
+                form = with_head(form, model, *from.head, true);
                 if (form.empty()) {
                     return {};
                 }
@@ -4648,11 +4649,12 @@ namespace {
         // A Made file's head (Head): `form`'s mesh `head.mesh` made `guest`'s GUEST_HEAD (both models decoded), a FORM.
         // The mesh's faces (an object's 5 bytes: 0, u16 its first face, u16 how many) and vertices are each a run of
         // the model's, so the guest's take their place there and what is after them moves. The textures only the head
-        // drew take the guest's first ones, under their own names; one more of the guest's is added. The faces keep
-        // the head's material. Empty if a model is not as expected.
+        // drew take the guest's first ones, under their own names or, for `their_names`, the guest's, by which
+        // src/character_colours.cpp knows whose clothes they are; one more of the guest's is added. The faces keep the
+        // head's material. Empty if a model is not as expected.
         constexpr const char* GUEST_HEAD = "c001_000-atama_2";
         std::vector<uint8_t> with_head(const std::vector<uint8_t>& form, const std::vector<uint8_t>& guest_form,
-            const Head& head) {
+            const Head& head, bool their_names) {
             Car model{ form_chunks(form) }, guest{ form_chunks(guest_form) };
             // A mesh: where in OBJ1 its first face is, its faces' and its vertices' first and count.
             struct Mesh { size_t at = 0, face = 0, faces = 0, vertex = 0, vertices = 0; };
@@ -4718,7 +4720,7 @@ namespace {
                 }
             }
             std::vector<std::string> names = strg_names(strg->data);
-            const std::vector<std::string> their_names = strg_names(their_strg->data);
+            const std::vector<std::string> guest_names = strg_names(their_strg->data);
             std::map<int, int> attribute; // the model's of each of the guest's
             std::vector<Chunk> textures, palettes; // more than the head had
             auto next = old.begin();
@@ -4726,6 +4728,10 @@ namespace {
                 Chunk* texture = guest.chunk("BMP1", rom_u16(their_atr->data, 2 + 13 * k + 10));
                 Chunk* palette = four_bits(texture) ? guest.palette(*texture) : nullptr;
                 if (!palette) {
+                    return {};
+                }
+                const uint16_t name = rom_u16(texture->data, 0), palette_name = rom_u16(palette->data, 0);
+                if (name >= guest_names.size() || palette_name >= guest_names.size()) {
                     return {};
                 }
                 if (next != old.end()) {
@@ -4736,6 +4742,13 @@ namespace {
                         return {};
                     }
                     const uint16_t id = rom_u16(own->data, 0), palette_id = rom_u16(own->data, 9);
+                    if (their_names) {
+                        if (id >= names.size() || palette_id >= names.size()) {
+                            return {};
+                        }
+                        names[id] = guest_names[name];
+                        names[palette_id] = guest_names[palette_name];
+                    }
                     own->data = texture->data;
                     put_u16(&own->data[0], id);
                     put_u16(&own->data[9], palette_id);
@@ -4744,12 +4757,8 @@ namespace {
                     attribute[k] = *next++;
                     continue;
                 }
-                const uint16_t name = rom_u16(texture->data, 0), palette_name = rom_u16(palette->data, 0);
-                if (name >= their_names.size() || palette_name >= their_names.size()) {
-                    return {};
-                }
-                names.push_back(their_names[name]);
-                names.push_back(their_names[palette_name]);
+                names.push_back(guest_names[name]);
+                names.push_back(guest_names[palette_name]);
                 textures.push_back(*texture);
                 put_u16(&textures.back().data[0], (uint16_t)(names.size() - 2));
                 put_u16(&textures.back().data[9], (uint16_t)(names.size() - 1));

@@ -432,8 +432,8 @@ namespace {
 
     // Waluigi's or Daisy's, where src/combined.cpp made a model of theirs of another character's: its textures are named
     // as that one's, but for a W or a D at the end or, where that makes two alike, at the start (own_names). The name
-    // is made that character's again, as their clothes are where that one's were. One made for a Party Extras' character
-    // has a digit there, and is no one's here.
+    // is made that character's again, as their clothes are where that one's were; a head put on is their own (c300,
+    // c301). One made for a Party Extras' character has a digit there, and is no one's here.
     int made_for(std::string& name) {
         if (name.size() < 6) {
             return NOBODY;
@@ -448,7 +448,7 @@ namespace {
             name.clear();
             return NOBODY;
         }
-        if ((name[0] == 'W' || name[0] == 'D') && name[1] == '0' && name[2] == '0' && name[5] == '_') {
+        if ((name[0] == 'W' || name[0] == 'D') && (name[1] == '0' || name[1] == '3') && name[2] == '0' && name[5] == '_') {
             const int who = name[0] == 'W' ? WALUIGI : DAISY;
             name[0] = 'c';
             return who;
@@ -753,7 +753,6 @@ namespace {
             return false;
         }
         const int who = textures[0].owner.who;
-        const Bands& wears = WEARS[textures[0].owner.wears];
         const bool one = std::all_of(textures.begin(), textures.end(), [&](const Texture& t) { return t.owner.who == who; });
         std::vector<uint8_t> plain;
         for (const Chunk& c : chunks) {
@@ -775,7 +774,7 @@ namespace {
         if (const Look& look = LOOKS[who][colours[who]]; one && (who == MARIO || who == LUIGI || who == WARIO || who == WALUIGI)
                 && look[CAP] != look[SHIRT]) {
             for (const auto& [place, piece] : { std::pair{ BODY, SHIRT }, { HEAD, CAP } }) {
-                meshes.part(textures, (uint8_t)place, [&](const Texture& t, size_t i) { return share(texel(t, i), wears[piece]); });
+                meshes.part(textures, (uint8_t)place, [&](const Texture& t, size_t i) { return share(texel(t, i), WEARS[t.owner.wears][piece]); });
                 meshes.find_places(textures, plain);
             }
         }
@@ -829,7 +828,9 @@ namespace {
                 return worn(c, (t.owner.nose != 0 ? DRAWN : WEARS)[t.owner.wears], look, place);
             }) || changed;
         }
-        // Its plain colours, where it is one character's alone.
+        // Its plain colours, where it is one character's alone: those of a made model's body, which another's head may be on.
+        const auto of_another = std::ranges::find_if(textures, [&](const Texture& t) { return t.owner.wears != who; });
+        const Bands& wears = WEARS[of_another == textures.end() ? who : of_another->owner.wears];
         for (const Chunk& c : chunks) {
             for (size_t i = 0; one && c.tag == COL1 && i < plain.size() && 6 + 4 * i <= c.data.size(); i++) {
                 if (plain[i] == 0) {
