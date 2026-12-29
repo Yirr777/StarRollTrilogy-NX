@@ -750,7 +750,9 @@ sound driver's ROM read (`mp3-patches/end_music.c`; The party's end, below).
 - **The board outfits** (issue 556, `docs/decisions.md`, 88). Five more of the bank's costumes, numbered 5 to 9 after
   MP2's: Peach's Birthday Cake, Wario's Battle Canyon, Bowser Land, Chilly Waters and Creepy Cavern, each for sale once
   a party was finished on its board. Only a costume from the bank is ever one: no board puts its own on. The whole
-  party wears it or nobody does (decision 105). An outfit is
+  party wears it or nobody does (decision 105). Default, the character select's first of them, is no costume at all: with
+  it `combined_bank::worn` has none and `combined_bank::colour` no colour in a party, so a board dresses everybody as if
+  nothing was bought (decision 113). An outfit is
   the character's own model with other colours, no new shape or picture: `combined_outfit` in src/costumes.cpp turns the
   colours of a decoded model's materials, corners and palettes, one piece of clothing at a time (`DRESSERS`: the
   colours each character's cap, sleeves, overalls, dress, fur or skin have in the three games) to the outfit's
@@ -774,7 +776,8 @@ sound driver's ROM read (`mp3-patches/end_music.c`; The party's end, below).
 - **A character's colour** (`docs/characters.md`) goes with these. In one of MP2's five Yoshi has the costume on over his
   skin in that colour, and the others over what shows of their own clothes. A board outfit is colours itself, so its model
   is left as it is (src/yoshi.cpp and src/character_colours.cpp know it by the names `combined_outfit` gave its
-  textures), while the icons and portraits keep the character's colour.
+  textures), while the icons and portraits keep the character's colour, but for the character select's, which show the
+  outfit (`docs/characters.md`).
 - **Portraits.** A board window shows MP2's speaker's portrait: the event passes the speaker number MP2's code passes
   (`wl_say(WL_STATION_SPEAKER, …)`), and `wl_window` reads that speaker's data number from MP2's portrait table
   (`MP2_PORTRAITS`, 0xCE798 in its ROM, laid out as MP3's `D_800A25D0_main`). It makes MP3's window for MP3's speaker 0,

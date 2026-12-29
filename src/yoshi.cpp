@@ -435,6 +435,14 @@ namespace {
     }
 }
 
+bool combined_yoshi_repaint(std::span<uint8_t> file, uint32_t skin, uint32_t shoes) {
+    const auto part = [](uint32_t colour, int i) { return (uint8_t)(colour >> (16 - 8 * i)); };
+    const int bright = (part(skin, 0) + part(skin, 1) + part(skin, 2)) / 3;
+    const Colour to = { { part(skin, 0), part(skin, 1), part(skin, 2) }, { part(shoes, 0), part(shoes, 1), part(shoes, 2) },
+        bright > 220 ? 0.6f : bright > 150 ? 0.8f : 1.0f }; // as COLOURS has it
+    return file.size() >= 0x20 && u32(file, 0) == 0x20 && picture(file, to);
+}
+
 bool combined_yoshi_recolour(std::span<uint8_t> file, int colour) {
     if (colour < 0 || colour >= COMBINED_YOSHIS || file.size() < 0x20) {
         return false;
