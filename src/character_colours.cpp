@@ -575,7 +575,7 @@ namespace {
         if (const Look& look = LOOKS[who][colours[who]]; one && (who == MARIO || who == LUIGI || who == WARIO || who == WALUIGI)
                 && look[CAP] != look[SHIRT]) {
             for (const auto& [place, piece] : { std::pair{ BODY, SHIRT }, { HEAD, CAP } }) {
-                meshes.part(textures, (uint8_t)place, [&](const Worn& t, size_t i) { return share(texel(t, i), WEARS[t.owner.wears][piece]); }, texel);
+                meshes.part(textures, (uint8_t)place, 2, [&](const Worn& t, size_t i) { return share(texel(t, i), WEARS[t.owner.wears][piece]); }, texel);
                 meshes.find_places(textures, plain);
             }
         }

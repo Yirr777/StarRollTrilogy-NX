@@ -303,24 +303,30 @@ namespace {
         for (Place place : { SHOES, REST }) {
             meshes.find_places(textures, none);
             if (shoes) {
-                meshes.part(textures, place, redness, texel);
+                meshes.part(textures, place, 4, redness, texel);
             }
         }
         meshes.find_places(textures, none);
-        // A texel nothing shows is blended into those beside it: it is the shoes' where theirs are the only reds around it.
+        // The game shows up to two texels past a face's edge: one a corner is on, and the next, blended in. So a texel nothing
+        // shows is of the place of the reds nearest it, the shoes' where only theirs are, or where there are none and they
+        // are among the nearest.
         for (Texture& t : textures) {
             const std::vector<uint8_t> on = t.on;
             for (size_t i = 0; shoes && i < on.size(); i++) {
                 const size_t x = i % t.w, y = i / t.w;
-                uint8_t any = 0;
-                for (size_t v = y - (y > 0); on[i] == 0 && v <= std::min(y + 1, t.h - 1); v++) {
-                    for (size_t u = x - (x > 0); u <= std::min(x + 1, t.w - 1); u++) {
-                        const size_t k = v * t.w + u;
-                        any |= on[k];
-                        t.on[i] |= redness(t, k) > 0.5f ? on[k] : 0;
+                uint8_t nearest = 0;
+                for (size_t far = 1; t.on[i] == 0 && far <= 2; far++) {
+                    uint8_t any = 0;
+                    for (size_t v = y - std::min(y, far); v <= std::min(y + far, t.h - 1); v++) {
+                        for (size_t u = x - std::min(x, far); u <= std::min(x + far, t.w - 1); u++) {
+                            const size_t k = v * t.w + u;
+                            any |= on[k];
+                            t.on[i] |= redness(t, k) > 0.5f ? on[k] : 0;
+                        }
                     }
+                    nearest = nearest ? nearest : any;
                 }
-                t.on[i] = t.on[i] ? t.on[i] : any;
+                t.on[i] = t.on[i] ? t.on[i] : (nearest & SHOES) != 0 ? SHOES : nearest;
             }
         }
         for (const Chunk& p : chunks) {

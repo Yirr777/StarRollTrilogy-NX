@@ -517,7 +517,8 @@ cap's letter; a dress, its trim, brooch, crown and hair; a fur, a tie and its le
   texture's last row goes on (0x2E in its attribute), and does not start again. A lady's hat of her skirt's cloth
   (Peach's explorer hat) is of the skirt. Where two parts of the body show the same texels, or ones within two of each
   other (at a face's edge the game shows the texel past it too), the faces of one are put on a spot only that part shows,
-  the nearest to their own shade (`part`, src/model_meshes.h); Yoshi's shoes and his red parts too. A picture has none, so there the
+  the nearest to their own shade (`part`, src/model_meshes.h). So are Yoshi's shoes and his red parts, kept four texels
+  apart, as a corner's texel and the one blended in past it can both be another part's. A picture has none, so there the
   character's face does: `src/character_files.h` has where the nose and the chin are in each.
 - **How a file is known.** A model by its textures' names, a picture by a hash of the file (`src/character_files.h`). The
   models made for Waluigi and Daisy in MP2's and MP1's scenes are known by the names they are given, and so are the

@@ -158,17 +158,18 @@ namespace recolour {
         // A sleeve often shows the very texels the cap does, both being of one colour. For a look that has them differ, such
         // faces, plain ones of that colour, are put on a spot of it that only their own part of the body shows, the nearest
         // to their own shade: in a texture of that part alone if there is one, as a cap's may have too few colours for one
-        // more. `piece` tells how much of a texel is the cap or the shirt, `texel` its colour.
+        // more. `piece` tells how much of a texel is the cap or the shirt, `texel` its colour, and `reach` how many texels apart
+        // the two parts are kept.
         template <typename T>
-        void part(std::vector<T>& textures, uint8_t place, auto&& piece, auto&& texel) {
+        void part(std::vector<T>& textures, uint8_t place, size_t reach, auto&& piece, auto&& texel) {
             struct Sheet { std::vector<float> piece, light; std::vector<std::pair<size_t, int>> spots; uint16_t attribute = 0xFFFF; bool both = false; };
             std::vector<Sheet> sheets;
-            // Whether another part's meshes show that colour here or beside it: at a face's edge the game shows the texel past
-            // it too, and one between the two that no mesh shows can only have one of their colours.
+            // Whether another part's meshes show that colour here or within `reach`: at a face's edge the game shows the texels
+            // past it too, and one between the two that no mesh shows can only have one of their colours.
             const auto beside = [&](const T& t, const Sheet& s, size_t i) {
                 const size_t x = i % t.w, y = i / t.w;
-                for (size_t v = y - std::min<size_t>(y, 2); v <= std::min(y + 2, t.h - 1); v++) {
-                    for (size_t u = x - std::min<size_t>(x, 2); u <= std::min(x + 2, t.w - 1); u++) {
+                for (size_t v = y - std::min(y, reach); v <= std::min(y + reach, t.h - 1); v++) {
+                    for (size_t u = x - std::min(x, reach); u <= std::min(x + reach, t.w - 1); u++) {
                         if (const size_t k = v * t.w + u; (t.on[k] & ~place) != 0 && s.piece[k] > 0.5f) {
                             return true;
                         }
