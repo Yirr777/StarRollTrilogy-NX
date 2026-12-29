@@ -1,0 +1,1 @@
+- **New Characters' pins in Bowl Over.** In Mario Party 2's Bowl Over, Baby Bowser, Toad, Battle T or Belltop could stand on the rules page and in the minigame as a pin with no head, depending on who else was in the party. Every pin wears its player's head now (#757).
