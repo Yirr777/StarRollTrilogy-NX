@@ -19,6 +19,7 @@
 #include "game/util.h"
 #include "game/window.h"
 #include "math.h"
+#include "rt64_extended_gbi.h"
 #include "combined_shop_preview.h"
 
 // Whose costume is in MP2's file system at *fs (src/boards.cpp), its data number there, 0 for none; and a colour a
@@ -34,6 +35,8 @@ u32 mp3_mod_file(u32 dir, u32 file);
 
 void func_80032FC0_main(s16, s32, s32); // a picture animation's mode
 extern s16 D_800C9932_main; // the cameras drawn
+extern s16 D_800D418E_main; // which of a camera's matrices this frame is drawn with
+extern u8 D_800D1FF0_main; // and how many there are, one for each frame in flight
 extern s16 D_800D10F2_main; // the front sprites' hook
 
 // A window's state and the row its glove is on.
@@ -201,6 +204,8 @@ static void box_draw(Gfx** gfx, s32 arg1, s32 arg2) {
         return;
     }
     frame = (frame + 1) % 3;
+    gSPMatrix((*gfx)++, OS_K0_TO_PHYSICAL(&gCameraList[1].mtxs[D_800D418E_main].lookAtMtx),
+        G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     gDPPipeSync((*gfx)++);
     gDPSetCycleType((*gfx)++, G_CYC_1CYCLE);
     gDPSetCombineMode((*gfx)++, G_CC_SHADE, G_CC_SHADE);
@@ -210,8 +215,12 @@ static void box_draw(Gfx** gfx, s32 arg1, s32 arg2) {
     gSPTexture((*gfx)++, 0, 0, 0, G_TX_RENDERTILE, G_OFF);
     gSPClearGeometryMode((*gfx)++, G_LIGHTING | G_FOG | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_CULL_BOTH);
     gSPSetGeometryMode((*gfx)++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH);
+    // The corners are the patches' own, past what RT64 takes an address for unless told that it is whole.
+    gEXEnable((*gfx)++);
+    gEXSetRDRAMExtended((*gfx)++, 1);
     box_part(gfx, vertices[frame][0], BOX_W, BOX_H, CORNER, rim[0], rim[1]);
     box_part(gfx, vertices[frame][1], BOX_W - 2 * RIM, BOX_H - 2 * RIM, CORNER - RIM, inside[0], inside[1]);
+    gEXSetRDRAMExtended((*gfx)++, 0);
     gDPPipeSync((*gfx)++);
 }
 
@@ -219,6 +228,7 @@ static void scene_take(void) {
     Vec eye = { 0.0f, 0.0f, DISTANCE };
     Vec at = { 0.0f, 0.0f, 0.0f };
     Vec above = { 0.0f, 1.0f, 0.0f };
+    const s16 drawn = D_800D418E_main;
     s32 i;
 
     for (i = 0; i < HU3D_MODEL_MAX; i++) {
@@ -233,7 +243,12 @@ static void scene_take(void) {
     ViewportSet(1, 640.0f, 480.0f, 511.0f, 640.0f, 480.0f, 511.0f);
     Hu3DCamSetPerspective(1, FOV, 5000.0f, 9500.0f);
     Hu3DCamSetPositionOrientation(1, &eye, &at, &above);
-    Hu3DCamUpdateMtx(1);
+    // It never moves: its matrices once, for every frame in flight.
+    for (i = 0; i < D_800D1FF0_main; i++) {
+        D_800D418E_main = i;
+        Hu3DCamUpdateMtx(1);
+    }
+    D_800D418E_main = drawn;
     box = func_8001AC8C_main(0, box_draw, 0); // of kind 0: behind its camera's models
     func_8001C8A8_main(box, 2);
     D_800C9932_main = 2;
