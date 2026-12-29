@@ -1,1 +1,0 @@
-- **Bank is a choice of its own on the green computer.** The green computer in Peach's Castle now asks for Battle Royal Map, Duel Map or Bank. Before, the Bank page was the last of the Battle Royal Map's pages, and you had to turn past the games to find it. Suggested by MoldyPond ([#723](https://github.com/n64hub/mario-party-trinity-recomp/issues/723)).

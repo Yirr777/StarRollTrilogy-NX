@@ -9,10 +9,6 @@
 # is read before each display list, so src/room_books.cpp can have a few frames copied to RDRAM. And when a save state or
 # rewind puts RDRAM back (slots.patch holds the graphics thread meanwhile), it takes what RDRAM then holds as known, so
 # no picture kept in it is shown as the CPU's, and shows the first frames after alone, with none between.
-# runtime-patches/stick-repeat.patch goes into MP3's RecompFrontend too: recompui's stick repeat remembers the axis
-# that started it, so a stick resting slightly off centre stops repeating when released instead of staying latched.
-# runtime-patches/toggle-menu.patch goes there too, until MP3's N64Recomp-browser has it: a controller opens the menu
-# with the button of the profile its player has picked, as it closes it, not with the button of its own profile.
 # runtime-patches/engine.patch goes into each game's lib/mario-party-engine, until their pins have it: a process whose game
 # thread is ended while it runs ends too, which a start over in the same window needs of a guest parked in one.
 # MP2's and MP1's own lib/ are built only for their game code and headers; the slot patch adds declarations, no
@@ -42,8 +38,6 @@ apply() { # <checkout> <patch> [<files the patch alone changes>...]
 }
 apply lib/mario-party-3-recomp/lib/N64ModernRuntime slots.patch
 apply lib/mario-party-3-recomp/lib/RecompFrontend renderer.patch
-apply lib/mario-party-3-recomp/lib/RecompFrontend stick-repeat.patch
-apply lib/mario-party-3-recomp/lib/RecompFrontend toggle-menu.patch
 for game in lib/mario-party-3-recomp lib/mario-party-2-recomp lib/mario-party-recomp; do
     # a pin that has the change already takes no patch
     git -C $game/lib/mario-party-engine grep -q reason_terminated HEAD -- src/process_threads.cpp ||
