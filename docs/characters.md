@@ -633,8 +633,10 @@ func_8007A978, Tug o' War's three) has each on a line of its own, centred at x 8
 another; but WALUIGI's 7 letters came within 3 units of the picture's left side as the first and 8 of its right as the
 third, where MP1's own names keep about 25. So the message, as it is made (GMesCreate), moves such a name 22 units in,
 by 4 spaces before or after a copy of it, as MP2's names are moved (`mp1-patches/names.c`). Two winners' (type 15,
-func_8007A0FC) has them side by side, WALUIGI 12 units from a name of 5 letters, but no one sees it: only what Trinity
-doesn't play makes it (minigame 0x08, which is unused, Bombsketball, 0x2A, and the Mini-Game House, 0x6B).
+func_8007A0FC) has them side by side, WALUIGI 12 units from a name of 5 letters, which is enough to read them apart and
+stays inside the picture. Of what makes it Trinity plays only Bombsketball (0x2A): minigame 0x08 is unused, and the
+Mini-Game House (0x6B) is not in. A test: `COMBINED_CHARACTERS=6767` and the survey with the event `0x4D50012A` in a
+2 vs 2 minigame's place, its sides `0x00000101`.
 
 A board's opening (overlay 0x62) names each player in their order from the message bank ("2nd is Belltop."), in a box 8
 letters wide (its call at ROM 0x2A4958), enough for a name of 5: the arrow at the box's right side covered the end of a

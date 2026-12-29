@@ -39,7 +39,9 @@ has come up in a party.
   the game's pages), shown only when the shelf has more than one page (the look below). A shelf remembers its page for the next visit and for the way back
   from a minigame; with no book open on that page it opens at its first page with one, as on a new save, where the
   ??? shelf has only Driver's Ed's. The guests' lists are mp3-patches/roulette.c's pools (MP2's six kinds, MP1's 4P, 1 vs 3 and
-  2 vs 2, and its 1-player ones on the Item shelf), so the roulette and the room show the same names. MP3's grey ??? shelf
+  2 vs 2, and its 1-player ones on the Item shelf), so the roulette and the room show the same names. They are in ID order
+  but for MP2's Rainbow Run and Dungeon Dash and MP1's Slot Car Derby, last of their kind as in those games' own rooms
+  (#718; roulette.c has where their code does it). MP3's grey ??? shelf
   (kind 7, its three secrets) has the guests' secrets (decision 112), which are the ends of their Item lists
   (`guest_pool`, `MP2_SECRET`, `MP1_SECRET`) and not on the Item shelf: Driver's Ed's five courses on two pages, and Bumper
   Ball Maze 1-3 on one. An Item minigame of MP3's stands in for them (`stand_in`). Driver's Ed's courses are five the
@@ -215,8 +217,9 @@ has come up in a party.
   MP3's two screens (`func_8010F138_option` and `func_8010E8E0_option`) with one written out in C. A guest's pages are
   its own Option House's lists, all open from the start (`src/music_room.cpp`, read through `combined_music_room(which,
   page, out)`, 0x8F000FC0): MP2's Orange Play List (57 songs) and Blue Play List (105 sounds) with its own titles and
-  names, MP1's Juke Box (45 songs, in its shop's order, nine to a page) and its Talking Parrot's 49 voices, which it
-  has no names for, so they are named as MP2 names its own. The songs and sounds are merged into MP3's banks with the
+  names (its characters' titles, in capitals in its ROM, written as the other games' are), MP1's Juke Box (45 songs, in
+  its shop's order, nine to a page) and its Talking Parrot's 49 voices, which it has no names for, so they are named as
+  MP2 names its own. The songs and sounds are merged into MP3's banks with the
   guest boards' (`merge_music` and `merge_sfx`, `docs/boards.md`), so MP3's own driver plays them.
 - **The Millennium Star's suggestion.** Spoken to in the Party Mode hub (modesel, omovl 0x77), he suggests a map and then,
   when one character alone has the most wins there, names that character. MP3 draws one of eleven of its maps (never

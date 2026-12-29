@@ -1,0 +1,1 @@
+- **Toad counts every ??? minigame you have opened.** In the Mini-Game Room he said how many of Mario Party 3's three had opened since your last visit, so opened one at a time it was "1 of 3" each time, the last one too. Now he says 1 of 3, then 2 of 3, then that you have them all ([#715](https://github.com/n64hub/mario-party-trinity-recomp/issues/715)). Reported by Kevan33.

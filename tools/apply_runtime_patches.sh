@@ -6,7 +6,9 @@
 # COMBINED_LAUNCHER (a plain MP3 build of the same checkout keeps its own), and runtime-patches/config.patch into MP3's
 # config.cpp: its Graphics tab gets src/settings.cpp's options too, where inject.cmake defines COMBINED_SETTINGS.
 # runtime-patches/renderer.patch goes into MP3's RecompFrontend: its set_render_to_ram, read once as the renderer starts,
-# is read before each display list, so src/room_books.cpp can have a few frames copied to RDRAM.
+# is read before each display list, so src/room_books.cpp can have a few frames copied to RDRAM. And when a save state or
+# rewind puts RDRAM back (slots.patch holds the graphics thread meanwhile), it takes what RDRAM then holds as known, so
+# no picture kept in it is shown as the CPU's, and shows the first frames after alone, with none between.
 # runtime-patches/stick-repeat.patch goes into MP3's RecompFrontend too: recompui's stick repeat remembers the axis
 # that started it, so a stick resting slightly off centre stops repeating when released instead of staying latched.
 # runtime-patches/toggle-menu.patch goes there too, until MP3's N64Recomp-browser has it: a controller opens the menu

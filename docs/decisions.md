@@ -37,7 +37,7 @@ group.
 17. MP2's Item minigames pay an item. Nine of MP2's ten items exist in MP3; the Bowser Bomb came over as a new MP3 item.
 18. MP1's 13 1-player minigames are in MP3's Item roulette: the player plays alone for MP1's coins, won or lost, and gets no item. Which kind an MP1 minigame is follows the lists MP1's own boards draw from (Ground Pound 1-player, Pipe Maze and Coin Shower Flower 1 vs 3); Bumper Ball Maze 1-3, in none of them, are 1-player ones.
 19. MP2's explanation and results screens keep MP2's look for now, to be looked at later.
-20. MP1's unused Bombsketball stays out.
+20. MP1's Bombsketball is in, as its other 2 vs 2 minigames are (#716). It was left out as unused, which it is not: the list MP1's own boards draw their 2 vs 2 ones from has it (ROM 0xC591C: 0x1D, 0x27, 0x2A, 0x2F and 0x31, each plus 1).
 51. Every minigame, MP3's own and the guests', ends in a fade to black and fades into what follows (its results), not MP3's stripes: one look after every minigame, and no Tumble from the board's wipe after a guest's. An MP3 minigame's other wipes out are fades too.
 53. A computer player's Item roulette leaves out MP1's Bumper Ball Maze 1-3, which MP1 wrote no computer play for (the only MP1 minigame without it): a computer there stood at the start until time ran out.
 107. MP3's results screen shows the coins a minigame took as it shows those it gave: a player who lost has a red -05 where a winner has a blue +10, and it is counted off their coins (#658). MP3's own minigames never take any here, so its screen had no look for it. Red, as the boards show coins lost; in the winners' blue only the short stroke before the number told the two apart. A player who has fewer coins than the minigame takes sees what they had. (`mp3-patches/minigame_results.c`)
@@ -143,6 +143,7 @@ group.
 
 96. On MP1's boards where the Star travels (DK's, Wario's, Luigi's, Magma Mountain), a Star's place is a blue space until the Star has been there and a Chance Time space after, as MP1 has it (#572, elcanadiano's; 22, 28, 34). (`docs/boards.md`, What the patch does with it, Spaces)
 112. The Mini-Game Room's ??? shelf has each game's secret minigames: MP3's own three, MP2's Driver's Ed 1-5 and MP1's Bumper Ball Maze 1-3, what the two games open last, and the Item shelf no longer has those eight (#682, MoldyPond's). It can be picked from the start, as Driver's Ed is open (71), where MP3 keeps it shut until one of its own three is. Only the room changes: the mazes still come up in the party's Item roulette (18) and are earned or bought as before, and MP3's three still open by what is done in the game. (`docs/menus.md`, Pages)
+114. Toad in the Mini-Game Room says how many of MP3's three ??? minigames are open in all, where MP3 counts the ones opened since the last visit (#715, Kevan33's): opened one at a time, as they are, that was "1 of 3" every time, the last too, which reads as a mistake. He still speaks of them only when one has opened, and the other games' secrets on that shelf (112) are not in his count.
 
 ## Open questions
 
