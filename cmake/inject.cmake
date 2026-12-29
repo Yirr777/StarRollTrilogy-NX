@@ -166,8 +166,9 @@ function(combined_add_guest)
     # Daisy's costumes on MP2's costume boards. src/board_records.cpp: the guest boards' finished games and winners.
     # src/music_room.cpp: the castle's Sound Room's pages of the guests' songs and sounds. src/bank.cpp: the coin bank.
     # src/minigame_toggles.cpp: the minigames a party draws from, as party setup has them set. src/yoshi.cpp: Yoshi's
-    # colours from the coin bank, put on him in every file of his the three games unpack. src/updater.cpp: newer
-    # releases, and an update to one. src/update_page.cpp: the launcher's button and page for them. src/extra_guests.cpp:
+    # colours from the coin bank, and src/character_colours.cpp: the other characters', put on them in every file of theirs
+    # the three games unpack. src/updater.cpp: newer releases, and an update to one. src/update_page.cpp: the launcher's
+    # button and page for them. src/extra_guests.cpp:
     # Party Extras' characters' bodies, and the guests' movements made over for them.
     target_sources(MarioParty3Recompiled PRIVATE "${COMBINED_SOURCE_DIR}/src/combined.cpp"
         "${COMBINED_SOURCE_DIR}/src/boards.cpp" "${COMBINED_SOURCE_DIR}/src/launcher.cpp"
@@ -177,6 +178,7 @@ function(combined_add_guest)
         "${COMBINED_SOURCE_DIR}/src/board_records.cpp" "${COMBINED_SOURCE_DIR}/src/bank.cpp"
         "${COMBINED_SOURCE_DIR}/src/minigame_toggles.cpp"
         "${COMBINED_SOURCE_DIR}/src/music_room.cpp" "${COMBINED_SOURCE_DIR}/src/yoshi.cpp"
+        "${COMBINED_SOURCE_DIR}/src/character_colours.cpp"
         "${COMBINED_SOURCE_DIR}/src/updater.cpp" "${COMBINED_SOURCE_DIR}/src/update_page.cpp"
         "${COMBINED_SOURCE_DIR}/src/extra_guests.cpp")
     # MP3's main.cpp calls src/launcher.cpp's options in place of its own (runtime-patches/launcher.patch).

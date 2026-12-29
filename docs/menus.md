@@ -120,16 +120,19 @@ has come up in a party.
 - **Outfits and colours on the character select.** MP3's own patch draws them (`patches/skins.c` in
   lib/mario-party-3-recomp): L and R beside the portrait under a cursor and the outfit's name below it, Z above it for
   another colour or look, each only where there is something to choose. What there is for a character comes from the
-  bank (`combined_bank::offer_looks`, src/bank.cpp): those of MP2's five bought, and the colours bought for Yoshi. The
+  bank (`combined_bank::offer_looks`, src/bank.cpp): those of MP2's five bought, and the colours bought for them. The
   board outfits bought are the party's, on Start: a box over the panel (`patches/board_outfits.c` there), for which the
   panel and its portraits are 6 pixels lower. While one is on, L and R do nothing and aren't shown. A choice is kept at
   once, in `coin_bank.txt`. An online match has none: everybody's characters wear what the host's do.
-- **The bank's colours for Yoshi.** Z on the bank page opens ten colours for Yoshi, on two pages of the same sheet, with
-  or without MP2's ROM: 200 coins each, the black and the white one 500 (`yoshis`, `mp3-patches/records.c`). They are
-  bought, put on and taken off as the costumes are, beside whichever of those is worn; off, he is green. `coin_bank.txt`
-  keeps them ("yoshis 5", a bit each in src/yoshi.cpp's order, and "yoshi 2"). `combined_bank_yoshis()` (0x8F000FF8) is
-  what is bought and, from bit 20, the one he has on + 1, and `combined_bank_yoshi(colour, price)` (0x8F000FFC) buys,
-  puts on and takes off. What one does is in `docs/characters.md`, Yoshi's colours.
+- **The bank's colours.** Z on the bank page opens Character Colors, a list of the eight characters on two pages of the
+  same sheet (`colours_page`, `mp3-patches/records.c`), and A on one that character's shop, with or without MP2's ROM:
+  Yoshi's ten on two pages, the black and the white one 500 coins (`yoshis`), and five on one page for each of the others
+  (`colour_names`), all 200 coins each. B goes back to the list. They are bought, put on and taken off as the costumes
+  are, beside whichever of those is worn; off, a character is in their own colours. `coin_bank.txt` keeps them ("yoshis
+  5", a bit each in src/yoshi.cpp's order, and "yoshi 2"; "colours4 5" and "colour4 2" for the others, by MP3's
+  character number, in the shop's order). `combined_bank_colours(chr)` (0x8F000FF8) is what is bought for that character
+  and, from bit 20, the one they have on + 1, and `combined_bank_colour(chr, colour, price)` (0x8F000FFC) buys, puts on
+  and takes off. What one does is in `docs/characters.md`, The characters' colours.
 - **The special banks.** START on the bank page opens four on the same sheet (`specials`, `mp3-patches/records.c`;
   `docs/decisions.md`, 99), bought, put to use and taken out of use as the costumes are, one at a time, the plain bank
   being none of them. Each works on all a party puts in, its coins and 50 for each Star: MP1's Lucky Box (1000 coins)
@@ -189,7 +192,7 @@ has come up in a party.
   games were counted in MP3's save as its host's, Chilly Waters, and those stay there. In an online match the counts
   are the host's, sent with its other files, and no other player's are written. The green one's Duel Map sheet is MP3's
   own, with Backtrack's page from the start (`mp3-patches/records.c`'s `_CheckFlag`). After MP3's page the green one has
-  the coin bank's (`PAGE_BANK`, `bank_page`): its coins, the Stars that came in and what they are for, A for the costumes, Z for Yoshi's colours and START for the special banks it sells, its tab a mark of
+  the coin bank's (`PAGE_BANK`, `bank_page`): its coins, the Stars that came in and what they are for, A for the costumes, Z for the characters' colours and START for the special banks it sells, its tab a mark of
   our own (`bank_mark`, `src/logos.cpp`). An online match has no such page, since the bank is each PC's own.
 - **The castle's Sound Room.** Toad's Music Box and the Parrot Box, in the same castle, have pages for each game too,
   MP3's shown first and as they were (what they hide until it is won still hidden): L and R turn the games, with the

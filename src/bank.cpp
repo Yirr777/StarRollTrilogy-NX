@@ -7,7 +7,9 @@
 // finished on it. Each of MP3's eight characters wears one of MP2's five ("wears3 2": Yoshi, the wizard's), and the whole
 // party can wear a board's instead ("party 6"), which leaves what each has on under it. Both are for every board of a party
 // until they are changed: on the character select (offer_looks), or on the green computer, which dresses all eight at once.
-// Before each had their own it was one for everybody ("worn 2"), and such a file is still read. Yoshi's colours (src/yoshi.cpp) are there the same way ("yoshis 5" and "yoshi 2").
+// Before each had their own it was one for everybody ("worn 2"), and such a file is still read. The characters' colours
+// are there the same way, each one's own: Yoshi's ("yoshis 5" and "yoshi 2", src/yoshi.cpp), and the others' five by who
+// they are ("colours0 5" and "colour0 2": Mario, src/character_colours.cpp).
 //
 // It sells special banks too, MP1's Lucky Box and Casino Box and two of the program's own ("specials 3", a bit each in
 // Special's order, and "special 1", the one in use): each party's coins, the Stars' with them, come to more there, by a
@@ -16,8 +18,8 @@
 // In an online match every player's own bank gets the party's coins, as the minigames that come up go in every player's
 // own list, but nothing is sold for the rest of the run: the room goes by the host's list then (src/combined.cpp's
 // own_files_online), the same on every PC, and a bank is not. The costumes worn there are the host's ("C 3 2" among the
-// files it sends, a character's each), and so are Yoshi's colour ("Y 2") and the special bank ("S 1"), so that every PC
-// has the same models and the same scene.
+// files it sends, a character's each), and so are the characters' colours ("K 3 2") and the special bank ("S 1"), so
+// that every PC has the same models and the same scene.
 //
 // Rewind and save states put it back with the games, and the played list with it (src/combined.cpp): a party taken back
 // and played on again pays in once, and a minigame's coins never come back with it left open.
@@ -31,6 +33,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <string_view>
 #include <system_error>
 
 #include "recomp.h"
@@ -38,6 +41,7 @@
 
 #include "bank.h"
 #include "board_records.h"
+#include "character_colours.h"
 #include "costumes.h"
 #include "rewind_state.h"
 #include "yoshi.h"
@@ -63,6 +67,8 @@ namespace {
         all.fill(costume);
         return all;
     }
+    // How many colours the bank has for a character.
+    constexpr int colours_of(int chr) { return chr == YOSHI ? COMBINED_YOSHIS : COMBINED_CHARACTER_COLOURS; }
     constexpr int SPECIALS = combined_bank::SPECIALS;
     constexpr int32_t LUCKY = 10; // the Lucky Box's percent, MP1's
 
@@ -76,8 +82,8 @@ namespace {
         int32_t costumes = 0; // bought, a bit each
         Wears wears = everybody(-1); // of those, MP2's
         int32_t party = -1;   // of the others, the one all eight wear instead, -1 none
-        int32_t yoshis = 0;   // his colours bought, a bit each
-        int32_t yoshi = -1;   // the one put on, -1 his own green
+        std::array<int32_t, CHARACTERS> colours{}; // each one's bought, a bit each
+        Wears colour = everybody(-1); // the ones put on, -1 their own
         int32_t specials = 0; // special banks bought, a bit each
         int32_t special = -1; // the one in use, -1 the plain one
         int32_t extra = 0;    // what it gave the last party, for the scene; not in the file
@@ -120,10 +126,19 @@ namespace {
                     read.wears[word[5] - '0'] = value;
                 }
                 else if (word == "yoshis") {
-                    read.yoshis = value & ((1 << COMBINED_YOSHIS) - 1);
+                    read.colours[YOSHI] = value & ((1 << COMBINED_YOSHIS) - 1);
                 }
                 else if (word == "yoshi") {
-                    read.yoshi = value;
+                    read.colour[YOSHI] = value;
+                }
+                else if (word.starts_with("colour") && word.back() >= '0' && word.back() < '0' + CHARACTERS) {
+                    const int chr = word.back() - '0';
+                    if (word.size() == 8 && word[6] == 's') {
+                        read.colours[chr] = value & ((1 << colours_of(chr)) - 1);
+                    }
+                    else if (word.size() == 7) {
+                        read.colour[chr] = value;
+                    }
                 }
                 else if (word == "specials") {
                     read.specials = value & ((1 << SPECIALS) - 1);
@@ -140,8 +155,10 @@ namespace {
             if (read.party < COMBINED_MP2_COSTUMES || read.party >= COSTUMES || (read.costumes >> read.party & 1) == 0) {
                 read.party = -1;
             }
-            if (read.yoshi < 0 || read.yoshi >= COMBINED_YOSHIS || (read.yoshis >> read.yoshi & 1) == 0) {
-                read.yoshi = -1;
+            for (int c = 0; c < CHARACTERS; c++) {
+                if (read.colour[c] < 0 || read.colour[c] >= colours_of(c) || (read.colours[c] >> read.colour[c] & 1) == 0) {
+                    read.colour[c] = -1;
+                }
             }
             if (read.special < 0 || read.special >= SPECIALS || (read.specials >> read.special & 1) == 0) {
                 read.special = -1;
@@ -171,11 +188,14 @@ namespace {
             if (value.party >= 0) {
                 out << "party " << value.party << '\n';
             }
-            if (value.yoshis != 0) {
-                out << "yoshis " << value.yoshis << '\n';
-            }
-            if (value.yoshi >= 0) {
-                out << "yoshi " << value.yoshi << '\n';
+            for (int c = 0; c < CHARACTERS; c++) {
+                const std::string who = c == YOSHI ? "" : std::to_string(c);
+                if (value.colours[c] != 0) {
+                    out << (c == YOSHI ? "yoshis" : "colours") << who << ' ' << value.colours[c] << '\n';
+                }
+                if (value.colour[c] >= 0) {
+                    out << (c == YOSHI ? "yoshi" : "colour") << who << ' ' << value.colour[c] << '\n';
+                }
             }
             if (value.specials != 0) {
                 out << "specials " << value.specials << '\n';
@@ -200,8 +220,8 @@ namespace {
 
     KeptRecords<Bank> bank_kept(bank, [] { save(bank()); });
 
-    Wears hosts_wears = everybody(-1); // an online match's
-    int hosts_yoshi = -1, hosts_special = -1;
+    Wears hosts_wears = everybody(-1), hosts_colour = everybody(-1); // an online match's
+    int hosts_special = -1;
 
     // Whether a costume is for sale: MP2's are, an outfit once its board was played, a party finished there. The guest
     // boards' are counted here (src/board_records.cpp), MP3's in its save, nine bytes a board in RAM, the games first.
@@ -240,7 +260,7 @@ namespace {
         return combined_room_online() || !combined_boards_costumes() ? 0 : bank().costumes & ~OWN;
     }
     int32_t colours_to_have(int chr) {
-        return combined_room_online() || chr != YOSHI ? 0 : bank().yoshis;
+        return combined_room_online() || chr < 0 || chr >= CHARACTERS ? 0 : bank().colours[chr];
     }
     // The bit of `bought` that choice `n` is, -1 none, and which choice a bit is, 0 none.
     int bit_of(int32_t bought, int n) {
@@ -291,15 +311,15 @@ namespace {
     int looks_colours(int chr) { return std::popcount((uint32_t)colours_to_have(chr)); }
     int looks_colour(int chr) {
         const int32_t bought = colours_to_have(chr);
-        return bought == 0 ? 0 : choice_of(bought, bank().yoshi);
+        return bought == 0 ? 0 : choice_of(bought, bank().colour[chr]);
     }
     void looks_paint(int chr, int colour) {
         const int32_t bought = colours_to_have(chr);
         if (bought == 0) {
             return;
         }
-        bank().yoshi = bit_of(bought, colour);
-        fprintf(stderr, "[combined] Yoshi has colour %d\n", bank().yoshi);
+        bank().colour[chr] = bit_of(bought, colour);
+        fprintf(stderr, "[combined] character %d has colour %d\n", chr, bank().colour[chr]);
         save(bank());
     }
 }
@@ -309,10 +329,18 @@ void combined_bank::offer_looks() {
         looks_paint, looks_party_outfits, looks_party_outfit, looks_party_wear, looks_party_outfit_name });
 }
 
-int combined_bank::yoshi() {
-    // For a test, a colour whatever the bank has.
-    static const char* tested = std::getenv("COMBINED_YOSHI");
-    return tested != nullptr ? std::atoi(tested) : combined_room_online() ? hosts_yoshi : bank().yoshi;
+int combined_bank::colour(int chr) {
+    if (chr < 0 || chr >= CHARACTERS) {
+        return -1;
+    }
+    // For a test, colours whatever the bank has: Yoshi's number, or each character's digit in turn, '-' for their own.
+    static const char* yoshis = std::getenv("COMBINED_YOSHI");
+    static const char* tested = std::getenv("COMBINED_COLOURS");
+    if (tested != nullptr) {
+        const std::string_view each = tested;
+        return chr < (int)each.size() && each[chr] >= '0' && each[chr] < '0' + colours_of(chr) ? each[chr] - '0' : -1;
+    }
+    return yoshis != nullptr && chr == YOSHI ? std::atoi(yoshis) : combined_room_online() ? hosts_colour[chr] : bank().colour[chr];
 }
 
 int combined_bank::special() {
@@ -345,13 +373,18 @@ std::string combined_bank::own_lines() {
             wears += "C " + std::to_string(c) + ' ' + std::to_string(costume) + '\n';
         }
     }
-    return wears + (bank().yoshi < 0 ? "" : "Y " + std::to_string(bank().yoshi) + '\n')
+    for (int c = 0; c < CHARACTERS; c++) {
+        if (bank().colour[c] >= 0) {
+            wears += "K " + std::to_string(c) + ' ' + std::to_string(bank().colour[c]) + '\n';
+        }
+    }
+    return wears
         + (bank().special < 0 ? "" : "S " + std::to_string(bank().special) + '\n');
 }
 
 void combined_bank::use_hosts() {
-    hosts_wears = everybody(-1);
-    hosts_yoshi = hosts_special = -1;
+    hosts_wears = hosts_colour = everybody(-1);
+    hosts_special = -1;
 }
 
 bool combined_bank::use_line(const std::string& line) {
@@ -361,16 +394,16 @@ bool combined_bank::use_line(const std::string& line) {
         fprintf(stderr, "[combined] the host's costume of character %c: %c\n", line[2], line[4]);
         return true;
     }
-    static const struct { char letter; int count; int* hosts; const char* what; } kinds[] = {
-        { 'Y', COMBINED_YOSHIS, &hosts_yoshi, "colour of Yoshi" },
-        { 'S', SPECIALS, &hosts_special, "special bank" },
-    };
-    for (const auto& kind : kinds) {
-        if (line.size() == 3 && line[0] == kind.letter && line[1] == ' ' && line[2] >= '0' && line[2] < '0' + kind.count) {
-            *kind.hosts = line[2] - '0';
-            fprintf(stderr, "[combined] the host's %s: %c\n", kind.what, line[2]);
-            return true;
-        }
+    if (line.size() == 5 && line.starts_with("K ") && line[2] >= '0' && line[2] < '0' + CHARACTERS && line[3] == ' '
+        && line[4] >= '0' && line[4] < '0' + colours_of(line[2] - '0')) {
+        hosts_colour[line[2] - '0'] = line[4] - '0';
+        fprintf(stderr, "[combined] the host's colour of character %c: %c\n", line[2], line[4]);
+        return true;
+    }
+    if (line.size() == 3 && line.starts_with("S ") && line[2] >= '0' && line[2] < '0' + SPECIALS) {
+        hosts_special = line[2] - '0';
+        fprintf(stderr, "[combined] the host's special bank: %c\n", line[2]);
+        return true;
     }
     return false;
 }
@@ -478,36 +511,38 @@ extern "C" void combined_bank_costume(uint8_t* rdram, recomp_context* ctx) {
     ctx->r2 = 1;
 }
 
-// combined_bank_yoshis(): Yoshi's colours bought, a bit each, and from bit 20 the one put on + 1, 0 his own green; -1 where
-// nothing is sold (an online match).
-extern "C" void combined_bank_yoshis(uint8_t* rdram, recomp_context* ctx) {
+// combined_bank_colours(chr): that character's colours bought, a bit each, and from bit 20 the one put on + 1, 0 their
+// own; -1 where nothing is sold (an online match).
+extern "C" void combined_bank_colours(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
-    ctx->r2 = combined_room_online() ? -1 : bank().yoshis | (bank().yoshi + 1) << 20;
+    const int chr = (int32_t)ctx->r4;
+    ctx->r2 = combined_room_online() || chr < 0 || chr >= CHARACTERS ? -1
+        : bank().colours[chr] | (bank().colour[chr] + 1) << 20;
 }
 
-// combined_bank_yoshi(colour, price): that colour put on Yoshi, bought first if it isn't yet, or, if he has it on, his own
-// green again; 0 where the bank has too few coins, or could not be written.
-extern "C" void combined_bank_yoshi(uint8_t* rdram, recomp_context* ctx) {
+// combined_bank_colour(chr, colour, price): that colour put on the character, bought first if it isn't yet, or, if they
+// have it on, their own again; 0 where the bank has too few coins, or could not be written.
+extern "C" void combined_bank_colour(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
-    const int colour = (int32_t)ctx->r4;
-    const int32_t price = (int32_t)ctx->r5;
+    const int chr = (int32_t)ctx->r4, colour = (int32_t)ctx->r5;
+    const int32_t price = (int32_t)ctx->r6;
     ctx->r2 = 0;
-    if (combined_room_online() || colour < 0 || colour >= COMBINED_YOSHIS || price < 0) {
+    if (combined_room_online() || chr < 0 || chr >= CHARACTERS || colour < 0 || colour >= colours_of(chr) || price < 0) {
         return;
     }
     Bank after = bank();
-    const bool bought = (after.yoshis >> colour & 1) != 0;
+    const bool bought = (after.colours[chr] >> colour & 1) != 0;
     if (!bought) {
         after.coins -= price;
-        after.yoshis |= 1 << colour;
+        after.colours[chr] |= 1 << colour;
     }
-    after.yoshi = bought && after.yoshi == colour ? -1 : colour;
+    after.colour[chr] = bought && after.colour[chr] == colour ? -1 : colour;
     if (after.coins < 0 || !save(after)) {
         return;
     }
     bank() = after;
-    fprintf(stderr, "[combined] the coin bank: Yoshi's colour %d %s, %d coins left\n", colour,
-        !bought ? "bought and put on" : after.yoshi < 0 ? "taken off" : "put on", after.coins);
+    fprintf(stderr, "[combined] the coin bank: character %d's colour %d %s, %d coins left\n", chr, colour,
+        !bought ? "bought and put on" : after.colour[chr] < 0 ? "taken off" : "put on", after.coins);
     ctx->r2 = 1;
 }
 
