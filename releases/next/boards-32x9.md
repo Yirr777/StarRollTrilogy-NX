@@ -1,0 +1,1 @@
+- **Mario Party 1's boards fill a 32:9 window**: on a window wider than 21:9 (32:9, or two monitors side by side), the picture of a board could end before the window did, with a black strip at its left or right, seen on Peach's Birthday Cake near Start. Every board of the three games now reaches both sides, up to 32:9.
