@@ -1,0 +1,1 @@
+- **Baby Bowser no longer shows between the coffins in Coffin Congestion.** Each time the coffins started to shake for a swap, he could be seen for a moment standing in the open between two of them. Now he is at his new coffin at once. Reported by MoldyPond ([#678](https://github.com/n64hub/mario-party-trinity-recomp/issues/678)).
