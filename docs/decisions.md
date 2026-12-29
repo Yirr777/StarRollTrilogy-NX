@@ -143,6 +143,7 @@ group.
 
 96. On MP1's boards where the Star travels (DK's, Wario's, Luigi's, Magma Mountain), a Star's place is a blue space until the Star has been there and a Chance Time space after, as MP1 has it (#572, elcanadiano's; 22, 28, 34). (`docs/boards.md`, What the patch does with it, Spaces)
 112. The Mini-Game Room's ??? shelf has each game's secret minigames: MP3's own three, MP2's Driver's Ed 1-5 and MP1's Bumper Ball Maze 1-3, what the two games open last, and the Item shelf no longer has those eight (#682, MoldyPond's). It can be picked from the start, as Driver's Ed is open (71), where MP3 keeps it shut until one of its own three is. Only the room changes: the mazes still come up in the party's Item roulette (18) and are earned or bought as before, and MP3's three still open by what is done in the game. (`docs/menus.md`, Pages)
+114. Toad in the Mini-Game Room says how many of MP3's three ??? minigames are open in all, where MP3 counts the ones opened since the last visit (#715, Kevan33's): opened one at a time, as they are, that was "1 of 3" every time, the last too, which reads as a mistake. He still speaks of them only when one has opened, and the other games' secrets on that shelf (112) are not in his count.
 
 ## Open questions
 
