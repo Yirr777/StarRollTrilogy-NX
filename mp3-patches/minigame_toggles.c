@@ -99,6 +99,7 @@ extern TextWindow* D_800CC69C_main;
 
 #define PAD_A 0x8000
 #define PAD_B 0x4000
+#define PAD_Z 0x2000
 #define PAD_START 0x1000
 #define PAD_UP 0x0800
 #define PAD_DOWN 0x0400
@@ -677,6 +678,7 @@ static s32 normal_draws_all(void) {
 #define TITLE_Y 61
 #define TITLE_W 142 // its text is set from the left: as wide as that
 #define TITLE_ARROW 80 // from the middle to an arrow's
+#define TITLE_BADGE 97 // and to the L or R button's, outside it
 #define TEXT_LEFT 36
 #define TEXT_W 208
 #define BAR_RIGHT 246 // short of the switches, the chosen one's 36 pixels too
@@ -742,7 +744,8 @@ enum { // the group's sprites
     AT_THUMB,
     AT_LOGO,
     AT_ARROWS,
-    AT_PICTURE = AT_ARROWS + 2, // the description's, and its "EASY SET"
+    AT_BADGES = AT_ARROWS + 2, // the L and R buttons'
+    AT_PICTURE = AT_BADGES + 2, // the description's, and its "EASY SET"
     AT_MARKER,
     AT_PILLS, // each row's OFF, ON, and those two chosen
     AT_NORMAL = AT_PILLS + ROWS * 4, // the switch's, as a row's
@@ -1217,6 +1220,8 @@ static void menu_make(void) {
     if (games_here() != 1 << (GAME_MP3 - 1)) { // more pages than one
         menu_anims[AT_ARROWS] = picture_make(6, 0, MENU_DETAIL);
         menu_anims[AT_ARROWS + 1] = picture_make(6, 1, MENU_DETAIL);
+        menu_anims[AT_BADGES] = picture_make(8, 0, MENU_DETAIL);
+        menu_anims[AT_BADGES + 1] = picture_make(8, 1, MENU_DETAIL);
     }
     for (i = 0; i < 4; i++) {
         menu_anims[ANIM_PILLS + i] = picture_make(5, i, MENU_DETAIL);
@@ -1243,6 +1248,8 @@ static void menu_make(void) {
     for (i = 0; i < 2; i++) {
         sprite_set(menu_group, AT_ARROWS + i, menu_anims[AT_ARROWS + i], PILL_PRIORITY,
                    PAGE_X + (i == 0 ? -TITLE_ARROW : TITLE_ARROW), TITLE_Y, 1.0f / MENU_DETAIL, 1.0f / MENU_DETAIL);
+        sprite_set(menu_group, AT_BADGES + i, menu_anims[AT_BADGES + i], PILL_PRIORITY,
+                   PAGE_X + (i == 0 ? -TITLE_BADGE : TITLE_BADGE), TITLE_Y, 1.0f / MENU_DETAIL, 1.0f / MENU_DETAIL);
     }
     for (i = 0; i < ROWS * 4; i++) {
         sprite_set(menu_group, AT_PILLS + i, menu_anims[ANIM_PILLS + i % 4], PILL_PRIORITY, PILL_X, row_y(i / 4),
@@ -1295,8 +1302,8 @@ static void pictures_behind(s32 behind) {
     }
 }
 
-// The list, until B or Start. On a minigame's row Left and Right go between its name, whose A opens its description, and
-// its switch; past those, and on the other rows, they go to another game's page.
+// The list, until B or Start. L or Z goes to the game before's page and R to the next one's. On a minigame's row Left and
+// Right go between its name, whose A opens its description, and its switch; they do nothing else.
 static void menu_run(void) {
     s32 at = 0;
     s32 top = 0;
@@ -1323,8 +1330,10 @@ static void menu_run(void) {
         for (i = 0; i < ROWS; i++) {
             menu_names[i] = text_make(TEXT_LEFT + TEXT_W / 2, row_y(i), TEXT_W, 0x14, 1.0f, LIST_TEXT_PRIORITY);
         }
-        menu_show(AT_ARROWS, TRUE);
-        menu_show(AT_ARROWS + 1, TRUE);
+        for (i = 0; i < 2; i++) {
+            menu_show(AT_ARROWS + i, TRUE);
+            menu_show(AT_BADGES + i, TRUE);
+        }
         page_game = GAME_MP3;
         page_open(page_next(1), 0); // the first one here
         func_8010D684_msetup(D_8011A948_msetup, &held);
@@ -1376,8 +1385,8 @@ static void menu_run(void) {
             rows_marks(top, at);
             continue;
         }
-        if (pad & (PAD_LEFT | PAD_RIGHT)) { // the game before, or the next
-            s32 game = page_next(pad & PAD_LEFT ? -1 : 1);
+        if (pad & (PAD_L | PAD_Z | PAD_R)) { // the game before, or the next
+            s32 game = page_next(pad & PAD_R ? 1 : -1);
 
             if (game != page_game) {
                 HuAudFXPlay(SOUND_MOVE);
@@ -1389,9 +1398,9 @@ static void menu_run(void) {
             }
             continue;
         }
-        frames = held & (PAD_UP | PAD_DOWN | PAD_L | PAD_R) ? frames + 1 : 0;
+        frames = held & (PAD_UP | PAD_DOWN) ? frames + 1 : 0;
         if (frames > REPEAT_AFTER && (frames - REPEAT_AFTER) % REPEAT_EVERY == 0) {
-            pad |= held & (PAD_UP | PAD_DOWN | PAD_L | PAD_R);
+            pad |= held & (PAD_UP | PAD_DOWN);
         }
         step = pad & PAD_UP ? -1 : pad & PAD_DOWN ? 1 : 0;
         if (step != 0) {
@@ -1399,9 +1408,6 @@ static void menu_run(void) {
             if (to < ON_NORMAL || to >= row_count) { // around the ends, but not while held
                 to = frames > REPEAT_AFTER ? at : to < ON_NORMAL ? row_count - 1 : ON_NORMAL;
             }
-        } else if (pad & (PAD_L | PAD_R)) { // as many as are shown
-            to = clamped(at + (pad & PAD_L ? -ROWS : ROWS), 0, row_count - 1);
-            new_top = top + to - at;
         }
         if (to != at) {
             HuAudFXPlay(SOUND_MOVE);
