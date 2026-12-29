@@ -12,7 +12,7 @@
 // files after each game's ROM as it is loaded (extra_dirs, mp1_extra_dirs). Everything here is a file's data, decoded.
 namespace extra_guests {
     using Bytes = std::vector<uint8_t>;
-    constexpr int LOOKS = 6;  // mp3_extra::Extra
+    constexpr int LOOKS = 7;  // mp3_extra::Extra
     constexpr int BODIES = 3; // those of one body in other colours share their movements
     enum class Game { MP1, MP2 };
 

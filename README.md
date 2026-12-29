@@ -132,9 +132,10 @@ Spaces there, off at first too, makes three or four of its spaces MP2's and MP3'
 - Fast-Forward: hold the right bumper, or Tab, to play the game three times as fast, for the computer players' turns or
   an event seen before. The music and sounds keep their normal speed. The General tab sets its speed (2x to 5x),
   whether it is held or pressed on and off, and how loud the game is meanwhile, down to silent.
-- Three more options come with Party Extras on (General tab). Startup Logos goes straight to the title screen, Mode
+- Options that skip a wait, on the General tab and off at first. Startup Logos goes straight to the title screen, Mode
   Rules starts Battle Royal, Duel and the Mini-Game Room without asking whether you want to hear the rules, and Board
-  Introduction starts a board at the first star's place and the first turn, the players in a random order.
+  Introduction starts a board at the first star's place and the first turn, the players in a random order. Quick Bank,
+  Quick Shop and Quick Boo shorten those stops on a board (the bank and Boo on Mario Party 2's and 3's boards).
 - Rewind and save states, once Rewind and Save States is on (General tab; off by default, from the next start): hold the
   left stick pressed in, or Backspace, to go back through the last minutes. F5 keeps one moment and F7 returns to it,
   until the program closes. The Controls tab binds them to a gamepad. Not in online play.
