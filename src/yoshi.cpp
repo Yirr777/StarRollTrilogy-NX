@@ -99,6 +99,26 @@ namespace {
     enum Place : uint8_t { REST = 1, SHOES = 2 };
     uint8_t mesh_place(std::string_view name) { return name.find("ll2_") != name.npos ? SHOES : REST; }
 
+    // One of MP2's models has his shoes in his body's mesh: its faces on the sheet's lower left corner, where they are drawn.
+    void joined_shoes(Meshes& meshes, const std::vector<std::string_view>& names) {
+        if (std::any_of(meshes.all.begin(), meshes.all.end(), [](const Meshes::Face& f) { return f.place == SHOES; })) {
+            return;
+        }
+        size_t face = 0;
+        for (const Meshes::Mesh& m : meshes.meshes) {
+            for (size_t n = m.first; n < m.first + m.count && n < meshes.at.size(); n++) {
+                Meshes::Face& f = meshes.all[face++]; // as Meshes::place lists them
+                const uint16_t t = meshes.texture(meshes.attribute(f));
+                bool there = m.name.find("yoshi_body") != m.name.npos && t < names.size() && names[t] == "c003n_1_DEF";
+                for (int k = 0; k < f.corners; k++) {
+                    const size_t corner = f.at + 2 + 12 * (size_t)k;
+                    there = there && f32(meshes.faces, corner + 4) < 0.1f && f32(meshes.faces, corner + 8) > 0.8f;
+                }
+                f.place = there ? SHOES : REST;
+            }
+        }
+    }
+
     // How much of a colour is his shoes' red.
     float red(const Rgb& c) {
         const auto [r, g, b] = c.c;
@@ -276,6 +296,7 @@ namespace {
         };
         Meshes meshes(chunks, names);
         meshes.place(mesh_place, [](std::string_view) { return true; });
+        joined_shoes(meshes, names);
         const bool shoes = !known && std::any_of(meshes.all.begin(), meshes.all.end(), [](const Meshes::Face& f) { return f.place == SHOES; });
         std::vector<uint8_t> none;
         for (Place place : { SHOES, REST }) {

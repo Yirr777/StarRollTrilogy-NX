@@ -580,6 +580,16 @@ namespace {
             }
         }
 
+        // A lady's hat cut from her skirt's cloth, as her explorer's one is, turns with the skirt.
+        for (const Meshes::Mesh& m : meshes.meshes) {
+            for (size_t f = m.first; m.name.find("skirt") != m.name.npos && f < m.first + m.count && f < meshes.at.size(); f++) {
+                const Meshes::Face face{ BODY, meshes.at[f], meshes.faces[meshes.at[f] + 1] == 0x35 ? 4 : 3, true };
+                if (Worn* t = meshes.of(face, textures); t != nullptr && !t->owner.face) {
+                    std::ranges::replace(t->on, (uint8_t)HEAD, (uint8_t)(HEAD | BODY));
+                }
+            }
+        }
+
         bool changed = false;
         for (const Chunk& p : chunks) {
             if (p.tag != PAL1 || p.data.size() <= 4) {

@@ -493,9 +493,13 @@ the next file read. With none on, nothing is looked at.
 - **What changes.** Colours only: palettes, materials' and corners' colours, pixels. Never a size, a name or an
   attribute, since MP3's loader looks up every texture an attribute names and hangs on one that is not there. A colour
   is taken as a grey with a hue over it, and only the hue is replaced, so the shading and the soft edges stay. His
-  greens take the skin's colour. His shoes, saddle and spines share one red in his textures and take the shoes' colour.
-- **What stays.** The small reds of the portraits and icons (saddle, tongue), and the saddle of the low-detail models,
-  whose red is his mouth's too. The Yoshis who are not the player: MP1's of other colours, and the one whose tongue is
+  greens take the skin's colour and his shoes' red the second one.
+- **What stays.** His mouth, his spines and his saddle, red on the Yoshis of every colour (#685; until then they took the
+  shoes' colour). All four share one red in his textures, and often the very texels, so the meshes tell them apart
+  (`src/model_meshes.h`, with the others' caps and shirts): his shoes are the meshes named `ll2_`, and in one model of
+  MP2's faces of the body's. Where a shoe and a spine show the same texels, one's faces are put on others of that red.
+  A flat drawing of all of him has no meshes, so there the reds of its lower part are the shoes. The small reds of the
+  portraits and icons stay too. The Yoshis who are not the player: MP1's of other colours, and the one whose tongue is
   the rope of a minigame there. The stone faces.
 - **Online** it is the host's, as the costumes are, a line of the files the host sends ("Y 2").
 
@@ -509,7 +513,9 @@ Yoshi is a skin and shoes; these wear clothes, so a colour is a few pieces each:
 cap's letter; a dress, its trim, brooch, crown and hair; a fur, a tie and its letters (`LOOKS`).
 
 - **A piece** is a span of hues in some places (`WEARS`): Mario's red is his cap on the head's meshes and his shirt on the
-  body's, and Wario's yellow the same. The meshes tell the two apart in a model. A picture has none, so there the
+  body's, and Wario's yellow the same. The meshes tell the two apart in a model, by the texels each shows: past an edge a
+  texture's last row goes on (0x2E in its attribute), and does not start again. A lady's hat of her skirt's cloth
+  (Peach's explorer hat) is of the skirt. A picture has none, so there the
   character's face does: `src/character_files.h` has where the nose and the chin are in each.
 - **How a file is known.** A model by its textures' names, a picture by a hash of the file (`src/character_files.h`). The
   models made for Waluigi and Daisy in MP2's and MP1's scenes are known by the names they are given, and so are the
