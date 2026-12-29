@@ -1078,38 +1078,6 @@ namespace {
         return image;
     }
 
-    // The castle's Bank page's mark, in a logo's place on its tab: a coin with a Star on it, and BANK.
-    const Image& bank_mark() {
-        static const Image mark = [] {
-            static const uint8_t edge[4] = { 40, 32, 88, 255 }, gold[4] = { 255, 196, 0, 255 };
-            static const uint8_t rim[4] = { 226, 140, 0, 255 }, star[4] = { 255, 246, 150, 255 };
-            constexpr float H = 96, R = 38, TEXT = 58, GAP = 13, X = 106;
-            const float w = X + text_width("BANK", TEXT, GAP) + 14;
-            Image image{ (int)std::ceil(w / 4) * 4, (int)H, std::vector<uint8_t>((size_t)(std::ceil(w / 4) * 4 * H) * 4) };
-            const float cx = R + 9, cy = H / 2;
-            auto disc = [&](float r, const uint8_t colour[4]) {
-                paint(image, [&](float x, float y) { return std::hypot(x - cx, y - cy) - r; }, colour);
-            };
-            disc(R + 8, edge);
-            disc(R, rim);
-            disc(R - 6, gold);
-            paint(image, [&](float x, float y) { // a five-pointed star, its edge a straight line from point to dent
-                constexpr float STEP = 3.14159265f / 5, POINT = 26, DENT = 13;
-                const float dx = x - cx, dy = y - cy;
-                float turn = std::fmod(std::abs(std::atan2(dx, -dy)), 2 * STEP);
-                turn = std::min(turn, 2 * STEP - turn);
-                const float px = std::hypot(dx, dy) * std::sin(turn), py = std::hypot(dx, dy) * std::cos(turn);
-                const float ex = DENT * std::sin(STEP), ey = DENT * std::cos(STEP) - POINT;
-                return (px * -ey + (py - POINT) * ex) / std::hypot(ex, ey);
-            }, star);
-            const std::vector<Segment> strokes = text_strokes("BANK", X, (H - TEXT) / 2, TEXT, GAP);
-            paint_strokes(image, strokes, 14, edge);
-            paint_strokes(image, strokes, 7, gold);
-            return image;
-        }();
-        return mark;
-    }
-
     Image page_tab(int kind, bool lit, int count, int current, int detail) {
         const float d = (float)detail;
         if (kind == 4 || kind == 5) { // the L or R button's badge
@@ -1122,7 +1090,7 @@ namespace {
             paint_strokes(image, strokes, 0.85f * d, white);
             return image;
         }
-        const Image& whole = kind == 6 ? bank_mark() : logo(kind);
+        const Image& whole = logo(kind);
         if (whole.empty()) {
             return {};
         }
@@ -1152,14 +1120,14 @@ namespace {
 // combined_logo_tab(kind, dst, look, detail), a native at 0x8F000F6C (mp3-patches/logo_title.c declares it): a page
 // tab's picture as an MP3 sprite file (as combined_logo's), `detail` times as fine as the game's pixels. kind 1 to 3 a
 // game's tab (look's bit 0 lit; when lit, look's bits 8-15 the game's page count and 16-23 the page shown, dots under
-// the logo when more than one), 4 the L button's badge, 5 the R's, 6 the castle's Bank page's tab. Its size in bytes, 0 if it can't be made (the
+// the logo when more than one), 4 the L button's badge, 5 the R's. Its size in bytes, 0 if it can't be made (the
 // game's logo unread); dst 0: the size alone, to allocate.
 extern "C" void combined_logo_tab(uint8_t* rdram, recomp_context* ctx) {
     const int kind = (int32_t)ctx->r4;
     const gpr dst = ctx->r5;
     const uint32_t look = (uint32_t)ctx->r6;
     const int detail = std::clamp((int)(int32_t)ctx->r7, 1, 4);
-    const Image image = kind < 1 || kind > 6 ? Image{}
+    const Image image = kind < 1 || kind > 5 ? Image{}
         : page_tab(kind, look & 1, (look >> 8) & 0xFF, (look >> 16) & 0xFF, detail);
     dump(image, ("tab" + std::to_string(kind) + ((look & 1) ? "_lit" : "") + "_" + std::to_string((look >> 8) & 0xFF) +
                  "_" + std::to_string((look >> 16) & 0xFF)).c_str());
