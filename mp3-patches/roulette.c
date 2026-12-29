@@ -319,8 +319,8 @@ static const Mp2Minigame mp1_2v2[] = {
     { 0x31, "\x0B" "Deep Sea Divers", TRUE },
 };
 
-// In ID order but for its last three, Bumper Ball Maze 1-3,
-// which the room has on its ??? shelf (minigame_room.c's MP1_SECRET).
+// In ID order but for its last three, Bumper Ball Maze 1-3, which the room has on its ??? shelf (minigame_room.c's
+// MP1_SECRET).
 static const Mp2Minigame mp1_item[] = {
     { 0x00, "\x0BMemory Match", TRUE },
     { 0x02, "\x0BSlot Machine", TRUE },
