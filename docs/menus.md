@@ -215,8 +215,9 @@ has come up in a party.
   MP3's two screens (`func_8010F138_option` and `func_8010E8E0_option`) with one written out in C. A guest's pages are
   its own Option House's lists, all open from the start (`src/music_room.cpp`, read through `combined_music_room(which,
   page, out)`, 0x8F000FC0): MP2's Orange Play List (57 songs) and Blue Play List (105 sounds) with its own titles and
-  names, MP1's Juke Box (45 songs, in its shop's order, nine to a page) and its Talking Parrot's 49 voices, which it
-  has no names for, so they are named as MP2 names its own. The songs and sounds are merged into MP3's banks with the
+  names (its characters' titles, in capitals in its ROM, written as the other games' are), MP1's Juke Box (45 songs, in
+  its shop's order, nine to a page) and its Talking Parrot's 49 voices, which it has no names for, so they are named as
+  MP2 names its own. The songs and sounds are merged into MP3's banks with the
   guest boards' (`merge_music` and `merge_sfx`, `docs/boards.md`), so MP3's own driver plays them.
 - **The Millennium Star's suggestion.** Spoken to in the Party Mode hub (modesel, omovl 0x77), he suggests a map and then,
   when one character alone has the most wins there, names that character. MP3 draws one of eleven of its maps (never
