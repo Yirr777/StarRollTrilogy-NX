@@ -457,26 +457,27 @@ namespace {
 
         std::vector<mp3::Joint> still = to; // what isn't moved below
         Movement out{ m.frames, {} };
-        auto follow = [&](int joint, int source, float size, float hidden_size) {
-            const float big = first(source, SCALE, 1), rest = first(source, MOVE, 1);
+        auto follow = [&](int joint, int source, float hidden_size, float sunk) {
+            const float rest = first(source, MOVE, 1);
             const float low = std::min(rest, value_near(source, MOVE, 1, m.frames));
-            const float up = source == his.body ? 0 : big * (span_of(from[source], start[source].turn).first
-                - size * span_of(to[joint], start[source].turn).first);
+            const float his_low = span_of(from[source], start[source].turn).first;
+            const float their_low = span_of(to[joint], start[source].turn).first;
+            auto size_at = [&](uint32_t time) { // smaller the deeper it is in the barrel
+                const float down = rest - low < 20 ? 0
+                    : std::clamp((rest - value_near(source, MOVE, 1, time)) / (rest - low), 0.0f, 1.0f);
+                return 1 + (hidden_size - 1) * down;
+            };
             for (Track t : m.tracks) {
                 if ((int)t.joint != source) {
                     continue;
                 }
                 const int axis = t.axis - 'E';
-                const float by = t.kind != MOVE || source == his.body ? 0
-                    : at[source].at[axis] - t.keys[0].value + (axis == 1 ? up : 0);
+                const float by = t.kind != MOVE || source == his.body ? 0 : at[source].at[axis] - t.keys[0].value;
                 for (Key& k : t.keys) {
-                    float times = 1;
-                    if (t.kind == SCALE) { // smaller the deeper it is in the barrel
-                        const float down = rest - low < 20 ? 0
-                            : std::clamp((rest - value_near(source, MOVE, 1, k.at)) / (rest - low), 0.0f, 1.0f);
-                        times = size + (hidden_size - size) * down;
-                    }
-                    k.value = k.value * times + by;
+                    const float times = t.kind == SCALE ? size_at(k.at) : 1;
+                    const float up = t.kind != MOVE || axis != 1 || source == his.body ? 0 // their lowest point where his is
+                        : value_near(source, SCALE, 1, k.at) * (his_low - size_at(k.at) * (their_low + sunk));
+                    k.value = k.value * times + by + up;
                     k.before *= times;
                     k.after *= times;
                 }
@@ -491,10 +492,13 @@ namespace {
             wide = std::max(wide, 2 * std::abs(p[0]));
         }
         const float hidden = std::min({ 1.0f, 75 / (0.7f * wide), 50 / (0.7f * (top - chin)) });
-        follow(theirs.body, his.body, 1, 1);
-        follow(theirs.head, his.head, 1, hidden);
-        follow(theirs.right_leg.back(), his.right_leg.back(), 1, 1);
-        follow(theirs.left_leg.back(), his.left_leg.back(), 1, 1);
+        // A head higher than his is a bit deeper in it: a long chin is narrow, and the opening shows beneath it.
+        const auto [his_chin, his_top] = span_of(from[his.head], {});
+        const float sunk = std::max(0.0f, (top - chin) - (his_top - his_chin)) * 0.2f;
+        follow(theirs.body, his.body, 1, 0);
+        follow(theirs.head, his.head, hidden, sunk);
+        follow(theirs.right_leg.back(), his.right_leg.back(), 1, 0);
+        follow(theirs.left_leg.back(), his.left_leg.back(), 1, 0);
 
         // The arms small, so no hand comes through the barrel, and the hook out of its hand.
         constexpr float ARMS = 0.4f;
