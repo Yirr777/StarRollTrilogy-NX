@@ -9,6 +9,9 @@
 // from the others', and in a picture where the face is does (character_files.h's `nose` and `chin`).
 //
 // Models are known by their textures' names, pictures by their contents (character_files.h, for the US releases).
+//
+// A party's board outfit (src/costumes.cpp's combined_outfit) is no colour, and the icons keep theirs with one on. Only the
+// portraits of a party's character select are in its colours then, to show it before it is worn.
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -20,11 +23,13 @@
 #include <string_view>
 #include <vector>
 
+#include "librecomp/game.hpp"
 #include "recomp.h"
 
 #include "bank.h"
 #include "character_colours.h"
 #include "character_files.h"
+#include "costumes.h"
 #include "recolour.h"
 #include "yoshi.h"
 
@@ -1087,7 +1092,9 @@ namespace {
         return out;
     }
 
-    bool picture(std::span<uint8_t> f, const std::vector<Part>& parts, const int (&colours)[8]) {
+    // The parts' characters in their looks, `look` of each.
+    template <typename Of>
+    bool picture(std::span<uint8_t> f, const std::vector<Part>& parts, Of&& look) {
         const int bits = f[0x19], count = f[0x1A] == 0 ? 256 : f[0x1A];
         const size_t palette = u32(f, 0xC);
         if (bits != 4 && bits != 8 && bits != 16) {
@@ -1133,7 +1140,7 @@ namespace {
         // A face's texture, a blink's, is of the model whose face it is put on.
         const auto turn = [&](const Rgb& c, size_t i) {
             const Mine m = i < mine.size() ? mine[i] : Mine{};
-            return m.who < 0 ? c : worn(c, (m.place == FACE ? WEARS : DRAWN)[m.who], LOOKS[m.who][colours[m.who]], m.place);
+            return m.who < 0 ? c : worn(c, (m.place == FACE ? WEARS : DRAWN)[m.who], look(m.who), m.place);
         };
         if (bits == 16) {
             for (size_t i = 0; i < pixels; i++) {
@@ -1167,16 +1174,63 @@ bool combined_character_recolour(std::span<uint8_t> file, const int (&colours)[8
     // What is whose first: a picture of several is known by what it was.
     const std::vector<Part> parts = any ? parts_of(file, worn) : std::vector<Part>{};
     const bool his = combined_yoshi_recolour(file, colours[YOSHI]);
-    return (!parts.empty() && picture(file, parts, worn)) || his;
+    return (!parts.empty() && picture(file, parts, [&](int who) -> const Look& { return LOOKS[who][worn[who]]; })) || his;
+}
+
+int combined_select_portrait(std::span<const uint8_t> file) {
+    // The eight's two each, 13/36 to 13/3D and 14/14 to 14/1B in MP3's file system, in its order.
+    static constexpr struct { uint32_t size, hash; } PORTRAITS[2][8] = {
+        { { 0x5A8, 0x5CF80FA1 }, { 0x596, 0xA196684F }, { 0x5D6, 0x648AA073 }, { 0x540, 0x3A0E196C },
+            { 0x606, 0xF467CAD4 }, { 0x578, 0xA00A470A }, { 0x5C6, 0x6747194E }, { 0x5D0, 0x686514D3 } },
+        { { 0x5C6, 0x35C7535F }, { 0x5A0, 0x7E7ABB1D }, { 0x5E2, 0x0052FF20 }, { 0x52E, 0xC25B510F },
+            { 0x608, 0x4EF5758D }, { 0x58E, 0x62CE8D36 }, { 0x5CC, 0xA15E6678 }, { 0x5E6, 0xF6C100C4 } },
+    };
+    uint32_t h = 0;
+    for (const auto& portraits : PORTRAITS) {
+        for (int who = 0; who < 8; who++) {
+            if (portraits[who].size == file.size() && portraits[who].hash == (h = h != 0 ? h : hash(file))) {
+                return who;
+            }
+        }
+    }
+    return -1;
+}
+
+void combined_portrait_in_outfit(std::span<uint8_t> file, int chr, int outfit) {
+    const std::array<uint32_t, 3> wears = combined_outfit_colours(chr, outfit);
+    static_assert(OWN == COMBINED_OUTFIT_OWN);
+    if (chr == YOSHI) {
+        combined_yoshi_repaint(file, wears[0], wears[1]);
+        return;
+    }
+    const Look look = chr == PEACH || chr == DAISY || chr == DK ? Look{ wears[0], wears[1], OWN, OWN, OWN }
+        : Look{ wears[0], wears[1], wears[2], OWN, OWN };
+    constexpr int ANY[8] = {};
+    if (const std::vector<Part> parts = parts_of(file, ANY); !parts.empty()) {
+        picture(file, parts, [&](int) -> const Look& { return look; });
+    }
+}
+
+// Whether the scene MP3 is in is a party's, not Duel or Story Mode's nor the Mini-Game Room's: by its play mode, or by what
+// the character select is for, which sets that only once it is done. And whether it is the select's. While MP1 or MP2 runs,
+// MP3's RDRAM is parked, and its scene is the one theirs is for.
+static bool of_party(uint8_t* rdram, bool& select) {
+    constexpr gpr OVERLAY = (gpr)(int32_t)0x800CE200, FOR = (gpr)(int32_t)0x8011A938, PLAY_MODE = (gpr)(int32_t)0x800CD058;
+    constexpr int32_t SETUP = 0x78;
+    uint8_t* parked = recomp::slots::parked_rdram(0);
+    rdram = parked != nullptr ? parked : rdram;
+    select = parked == nullptr && MEM_W(0, OVERLAY) == SETUP;
+    return select ? MEM_H(0, FOR) == 0 : (MEM_B(0, PLAY_MODE) & 6) == 0;
 }
 
 // combined_character_file(file, size): a file a game has just unpacked, in its RDRAM.
 extern "C" void combined_character_file(uint8_t* rdram, recomp_context* ctx) {
     int colours[8];
-    bool any = false;
+    bool any = false, select = false;
+    const bool party = of_party(rdram, select);
     for (int c = 0; c < 8; c++) {
-        colours[c] = combined_bank::colour(c);
-        any = any || colours[c] >= 0;
+        colours[c] = combined_bank::colour(c, party);
+        any = any || colours[c] >= 0 || (party && select && combined_bank::outfit(c) >= 0);
     }
     const uint32_t at = (uint32_t)ctx->r4 & 0x1FFFFFFF, size = (uint32_t)ctx->r5;
     constexpr uint32_t RDRAM = 0x800000;
@@ -1193,7 +1247,11 @@ extern "C" void combined_character_file(uint8_t* rdram, recomp_context* ctx) {
         file[i] = byte(i);
     }
     const std::vector<uint8_t> was = file;
-    if (!combined_character_recolour(file, colours)) {
+    const int who = party && select ? combined_select_portrait(file) : -1;
+    if (const int outfit = combined_bank::outfit(who); outfit >= 0) {
+        combined_portrait_in_outfit(file, who, outfit);
+    }
+    else if (!combined_character_recolour(file, colours)) {
         return;
     }
     for (uint32_t i = 0; i < size; i++) {
