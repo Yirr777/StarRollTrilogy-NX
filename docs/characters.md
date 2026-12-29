@@ -667,11 +667,13 @@ as the sound system's start gives up at the first block that does not fit, and M
 (`Table::room`; an array that would take more is left out, with a line in the log). While a stand-in plays, MP1's frames write its IDs in the FX table
 in the audio heap, all its lines' when the main table is loaded and the cheer's when the title's is, where they are still MP1's
 own. Each ID becomes a plain sound, not a script: MP3's wave at the rate that gives MP3's rate and pitch in one, as an
-entry has no pitch (12500 Hz for a voice line). A sound of the body has MP3's volume where MP1's is a script, which has
-none in its entry. MP3's ending (MP2's voices above) becomes the sound's volume envelope: its decay time lasts to where
-the script begins its fade or ends the note, and its release time is the fade's length. An envelope's times are in
-microseconds at MP1's 32000 Hz output, and libaudio divides them by the rate the sound plays at over that, so each
-is written multiplied by it. The minigame's end puts MP1's entries back.
+entry has no pitch (12500 Hz for a voice line). A sound of the body has MP3's volume where MP1's is a script, which
+has none in its entry. MP3's ending (MP2's voices above) becomes the sound's volume envelope: its decay time lasts to
+where the script begins its fade or ends the note, and its release time is three times the fade's length. (libaudio's
+release falls evenly in dB, 90 of them by its end, and a script's volume counts as its square: at three times the
+length the two are within 3 dB for three quarters of the fade, and the release is 30 dB down when MP3's is silent.) An
+envelope's times are in microseconds at MP1's 32000 Hz output, and libaudio divides them by the rate the sound plays
+at over that, so each is written multiplied by it. The minigame's end puts MP1's entries back.
 
 A test of the body's sounds, in MP2: `COMBINED_CHARACTERS=6712` (Waluigi in Mario's slot, Daisy in Yoshi's) and the
 survey with the event `0x4D500215`, a 1 vs 3 (Shock, Drop or Roll), and the jump button. The ratio a sound plays at is

@@ -8361,6 +8361,7 @@ namespace {
         constexpr Table tables[] = { { 0x01832AE0, 0x4AE, 0x1650 }, { 0x01BB8460, 0xA5, 0x4000 } };
         constexpr uint32_t SOUND_SIZE = 16, ENVELOPE_SIZE = 16, WAVE_TABLE_SIZE = 0x18;
         constexpr uint32_t OUTPUT_RATE = 32000; // MP1's audio's (0x800C18A8)
+        constexpr uint32_t RELEASE = 3;         // an envelope's fade for one of a script's (append)
         constexpr gpr FX_TABLE = addr(0x800CEA90); // the FX table in the audio heap (func_8000D65C)
         using guest_voices::WALUIGI;
         using guest_voices::EXTRA;
@@ -8464,7 +8465,10 @@ namespace {
                     (w.rate != 0 ? w.rate : 32000) * std::exp2((w.pitch + its[k].voice.pitch) / 1200.0));
                 // As MP1's own: full volume from 100 us in to the wave's end (ADPCM, 16 samples in 9 bytes), or to
                 // where MP3's script begins to fade it or ends its note, then the fade. An envelope's times are the
-                // wave's at the 32000 Hz MP1 plays at: MP1 divides them by the sound's rate over it.
+                // wave's at the 32000 Hz MP1 plays at: MP1 divides them by the sound's rate over it. Its fade falls by
+                // the same dB all the way to its end, 90 of them, where MP3's steps are of a volume that counts as its
+                // square: one RELEASE times as long is within 3 dB of MP3's for three quarters of it and 30 dB down at
+                // its end.
                 align(table, 16);
                 const uint32_t envelope = (uint32_t)table.size();
                 table.resize(table.size() + ENVELOPE_SIZE);
@@ -8476,7 +8480,7 @@ namespace {
                 }
                 put_be32(table, envelope, 100);
                 put_be32(table, envelope + 4, (uint32_t)full);
-                put_be32(table, envelope + 8, (uint32_t)std::max<uint64_t>(100, ticks(ending.fade)));
+                put_be32(table, envelope + 8, (uint32_t)std::max<uint64_t>(100, RELEASE * ticks(ending.fade)));
                 table[envelope + 12] = 0x7F;
                 table[envelope + 13] = 0x7F;
                 const auto same = std::find_if(its.begin(), its.begin() + k, [&](const Its& i) {
