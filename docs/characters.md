@@ -527,7 +527,9 @@ cap's letter; a dress, its trim, brooch, crown and hair; a fur, a tie and its le
   other (at a face's edge the game shows the texel past it too), the faces of one are put on a spot only that part shows,
   the nearest to their own shade (`part`, src/model_meshes.h). So are Yoshi's shoes and his red parts, kept four texels
   apart, as a corner's texel and the one blended in past it can both be another part's. A picture has none, so there the
-  character's face does: `src/character_files.h` has where the nose and the chin are in each.
+  character's face does: `src/character_files.h` has where the nose and the chin are in each. Wario's yellow is so near his hair
+  and skin that its span leaves out the cap's dark outline and the blends at the edges of his W and his shirt: those are
+  known by what they are next to (`wario_edges`, issue 745), and a blend turns by how much of each piece is in it.
 - **How a file is known.** A model by its textures' names, a picture by a hash of the file (`src/character_files.h`). The
   models made for Waluigi and Daisy in MP2's and MP1's scenes are known by the names they are given, and so are the
   dolls, cars, riders and the rest made from their source's.

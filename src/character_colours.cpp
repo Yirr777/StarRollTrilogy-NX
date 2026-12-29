@@ -104,6 +104,8 @@ namespace {
     enum Place : uint16_t {
         HEAD = 1, BODY = 2, HANDS = 4, FACE = 8, HEAD_PLAIN = 16, BODY_PLAIN = 32, HEAD_PICTURE = 64, BODY_PICTURE = 128,
         FACE_PICTURE = 256, TIE_PICTURE = 512,
+        CAP_PICTURE = 1024, SHIRT_PICTURE = 2048, LETTER_PICTURE = 4096, // surely the cap, the shirt, a letter's
+        SEAM_PICTURE = 8192,                                               // edge on the cap, the shirt's on the overalls
         HEADS = HEAD | HEAD_PLAIN, BODIES = BODY | HANDS | BODY_PLAIN, PICTURES = HEAD_PICTURE | BODY_PICTURE | FACE_PICTURE,
     };
     // A piece of a character by its colours: the hues `from` to `to` (below 0 for a span over red) of at least this
@@ -309,6 +311,53 @@ namespace {
         Rgb out;
         for (int i = 0; i < 3; i++) {
             out.c[i] = was.c[i] + (now.c[i] - was.c[i]) * most;
+        }
+        return out;
+    }
+
+    // A pixel surely of `piece`, however dark: its band asks for a brightness that keeps hair and skin out.
+    Rgb surely(const Rgb& was, const Bands& bands, const Look& look, int piece) {
+        const auto band = std::ranges::find(bands, piece, &Band::piece);
+        return band == bands.end() || look[piece] == OWN ? was : drawn(was, *band, rgb(look[piece]));
+    }
+    // A pixel where a blue letter's edge and the yellow cap run into each other: as much of it as is yellow turns with the
+    // cap, as much as is blue with the letter, and the rest, the letter's white, stays.
+    Rgb lettered(const Rgb& was, const Bands& bands, const Look& look) {
+        const auto letter = std::ranges::find(bands, (int)EMBLEM, &Band::piece);
+        if (std::min({ was.c[0], was.c[1], was.c[2] }) < 0.25f * was.c[2] && share(was, *letter) > 0.9f) {
+            return look[EMBLEM] == OWN ? was : drawn(was, *letter, rgb(look[EMBLEM]));
+        }
+        Rgb out = was;
+        const auto turn = [&](int piece, float much, const Rgb& pure) {
+            const auto band = std::ranges::find(bands, piece, &Band::piece);
+            if (much <= 0 || band == bands.end() || look[piece] == OWN) {
+                return;
+            }
+            const Rgb now = rgb(look[piece]);
+            for (int i = 0; i < 3; i++) {
+                out.c[i] = std::clamp(out.c[i] + much * (now.c[i] - pure.c[i]), 0.0f, 255.0f);
+            }
+        };
+        const auto [r, g, b] = was.c;
+        const float yellow = (std::max(r, g) - b) / 255, blue = (b - std::max(r, g)) / 104;
+        turn(CAP, yellow, { { yellow > 0 ? (r - b) / yellow : 0, yellow > 0 ? (g - b) / yellow : 0, 0 } });
+        turn(EMBLEM, std::min(blue, 1.2f), rgb(0x182880));
+        return out;
+    }
+
+    // The same where Wario's shirt and overalls do: it is the one it has more of, as bright as the two are in it.
+    Rgb seamed(const Rgb& was, const Bands& bands, const Look& look) {
+        const Rgb shirt = rgb(std::ranges::find(bands, (int)SHIRT, &Band::piece)->flat);
+        const Rgb overalls = rgb(std::ranges::find(bands, (int)OVERALLS, &Band::piece)->flat);
+        const auto dot = [](const Rgb& a, const Rgb& b) { return a.c[0] * b.c[0] + a.c[1] * b.c[1] + a.c[2] * b.c[2]; };
+        const float ss = dot(shirt, shirt), oo = dot(overalls, overalls), so = dot(shirt, overalls), s = dot(was, shirt), o = dot(was, overalls);
+        const float much[2] = { std::clamp((s * oo - o * so) / (ss * oo - so * so), 0.0f, 1.0f),
+            std::clamp((o * ss - s * so) / (ss * oo - so * so), 0.0f, 1.0f) };
+        const int piece = much[0] >= much[1] ? SHIRT : OVERALLS;
+        const Rgb to = look[piece] != OWN ? rgb(look[piece]) : piece == SHIRT ? shirt : overalls;
+        Rgb out;
+        for (int i = 0; i < 3; i++) {
+            out.c[i] = std::min(255.0f, to.c[i] * std::min(much[0] + much[1], 1.0f));
         }
         return out;
     }
@@ -704,6 +753,107 @@ namespace {
         return parts;
     }
 
+    // What Wario's bands leave out of his yellow: they keep off his hair and skin, which are nearly as orange, and so off the
+    // cap's own dark outline and the edges of its W too. Those are known by what they are next to.
+    void wario_edges(const Part& p, const std::vector<uint16_t>& places, std::vector<uint16_t>& out, auto&& colour) {
+        const Bands& bands = DRAWN[WARIO];
+        const auto hue = [](const Rgb& c) { // of a yellow or an orange, -1 for another
+            const auto [r, g, b] = c.c;
+            return r >= g && g >= b && r > b ? 60 * (g - b) / (r - b) : g > r && r > b && g - r < 0.2f * (g - b) ? 66.0f : -1.0f;
+        };
+        const auto saturation = [](const Rgb& c) {
+            const float hi = std::max({ c.c[0], c.c[1], c.c[2] });
+            return hi > 0 ? (hi - std::min({ c.c[0], c.c[1], c.c[2] })) / hi : 0;
+        };
+        const auto next_to = [&](int i, auto&& of_it) {
+            for (int d = 0; d < 9; d++) {
+                const int x = i % p.w + d % 3 - 1, y = i / p.w + d / 3 - 1;
+                if (d != 4 && x >= p.left && x < std::min(p.right, p.w) && y >= p.top && y < std::min(p.bottom, p.h) && of_it(y * p.w + x)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        std::vector<uint16_t> sure(p.w * p.h);
+        for (int i = 0; i < p.w * p.h; i++) {
+            if ((out[i] == HEAD_PICTURE || out[i] == BODY_PICTURE) && std::max(share(colour(i), bands[0]), share(colour(i), bands[1])) > 0.5f) {
+                sure[i] = out[i] == HEAD_PICTURE ? CAP_PICTURE : SHIRT_PICTURE;
+            }
+        }
+        // The outline, two pixels deep, and a shade of plain yellow as far as it goes. What is under the cap is hair, and redder.
+        for (int deep = 0; deep < 16; deep++) {
+            const std::vector<uint16_t> was = sure;
+            for (int i = 0; i < p.w * p.h; i++) {
+                const Rgb c = colour(i);
+                const float h = hue(c);
+                const bool shaded = h >= 36 && saturation(c) >= 0.68f && c.c[0] < 200; // no skin of his is as yellow when dark
+                if (was[i] != 0 || places[i] == 0 || c.c[0] < 40 || h < 18 || saturation(c) < 0.6f || (deep >= 2 && !shaded && (h < 38 || saturation(c) < 0.85f))) {
+                    continue;
+                }
+                // Over the cap there is no hair, nor skin: any orange there, down to the darkest, is its edge.
+                const bool over = places[i] == HEAD_PICTURE && i >= p.w && std::max(colour(i - p.w).c[0], colour(i - p.w).c[1]) < 0.7f * c.c[0]
+                    && next_to(i, [&](int at) { return was[at] == CAP_PICTURE && at / p.w > i / p.w; });
+                // Nor is there between its side and the dark behind him.
+                const auto side = [&](int at, int behind) {
+                    return was[at] == CAP_PICTURE && std::max(colour(behind).c[0], colour(behind).c[1]) < 0.3f * c.c[0];
+                };
+                const int x = i % p.w;
+                if (over || (h >= 32 && places[i] == HEAD_PICTURE && x > 0 && x + 1 < p.w && (side(i - 1, i + 1) || side(i + 1, i - 1)))) {
+                    sure[i] = CAP_PICTURE;
+                    continue;
+                }
+                if (!shaded && (h < 28 || saturation(c) < (h < 40 ? 0.8f : 0.6f))) {
+                    continue;
+                }
+                for (const uint16_t piece : { CAP_PICTURE, SHIRT_PICTURE }) {
+                    // Under the cap, not beside it, is where his hair and ears are.
+                    const bool under = h >= 34 && (piece != CAP_PICTURE || (c.c[0] >= 100 && saturation(c) >= 0.68f));
+                    if (next_to(i, [&](int at) { return was[at] == piece && (under || at / p.w >= i / p.w); })) {
+                        sure[i] = piece;
+                        break;
+                    }
+                }
+            }
+        }
+        // The W's pixels, by the cap: a blue eye is not.
+        std::vector<bool> blue(p.w * p.h);
+        for (int i = 0; i < p.w * p.h; i++) {
+            blue[i] = places[i] == HEAD_PICTURE && share(colour(i), bands[5]) > 0.5f && next_to(i, [&](int at) { return sure[at] == CAP_PICTURE; });
+        }
+        for (bool more = true; more;) {
+            more = false;
+            for (int i = 0; i < p.w * p.h; i++) {
+                if (!blue[i] && places[i] == HEAD_PICTURE && share(colour(i), bands[5]) > 0 && next_to(i, [&](int at) { return blue[at]; })) {
+                    blue[i] = more = true;
+                }
+            }
+        }
+        const auto letter = [&](int i) { return blue[i]; };
+        const auto cap = [&](int i) { return sure[i] == CAP_PICTURE || letter(i); };
+        const auto shirt = [&](int i) { return sure[i] == SHIRT_PICTURE; };
+        const auto overalls = [&](int i) { return out[i] == BODY_PICTURE && share(colour(i), bands[4]) > 0.5f; };
+        const auto brim = [&](int i) { return places[i] == HEAD_PICTURE && saturation(colour(i)) < 0.15f && colour(i).c[0] > 160; };
+        for (int i = 0; i < p.w * p.h; i++) {
+            const int x = i % p.w;
+            // Between two pixels of the cap, or between the cap and its white brim.
+            const bool among = sure[i] == 0 && hue(colour(i)) >= 32 && places[i] == HEAD_PICTURE && ((x > 0 && x + 1 < p.w && cap(i - 1) && cap(i + 1))
+                || (i >= p.w && i + p.w < p.w * p.h && ((cap(i - p.w) && cap(i + p.w)) || ((cap(i - p.w) || out[i - p.w] == LETTER_PICTURE) && next_to(i, brim)))));
+            const bool by_letter = among || places[i] == HEAD_PICTURE && (letter(i) || next_to(i, letter));
+            if (by_letter && !(sure[i] != 0 && saturation(colour(i)) > 0.8f)) {
+                out[i] = LETTER_PICTURE;
+            }
+            else if (sure[i] != 0) {
+                out[i] = sure[i];
+            }
+            else if (out[i] == HEAD_PICTURE && share(colour(i), bands[5]) > 0) {
+                out[i] = 0;
+            }
+            else if (places[i] == BODY_PICTURE && saturation(colour(i)) > 0.35f && share(colour(i), bands[4]) < 0.9f && next_to(i, shirt) && next_to(i, overalls)) {
+                out[i] = SEAM_PICTURE;
+            }
+        }
+    }
+
     // The place each pixel of a part has, 0 for one that is nobody's clothes. The cap's and the shirt's are told apart by
     // the patches they are in: one that is mostly above the nose is a cap, however low a bowed head has it.
     std::vector<uint16_t> places_of(const Part& p, auto&& colour) {
@@ -744,7 +894,34 @@ namespace {
             }
             const Band* shine = cap && DRAWN[p.who][n + 1].piece == CAP ? &DRAWN[p.who][n + 1] : nullptr;
             const auto part = [&](int i) { return std::max(share(colour(i), band), shine ? share(colour(i), *shine) : 0); };
-            const auto cloth = [&](int i) { return places[i] != 0 && part(i) > 0.5f; };
+            // The light on an ear of Wario's that touches his cap is as its shine, but not in the middle of its yellow.
+            std::vector<bool> lit(p.w * p.h);
+            if (p.who == WARIO && shine) {
+                const auto full = [&](int i) { return share(colour(i), band) > 0.5f; };
+                const auto pale = [&](int i) { return places[i] != 0 && !full(i) && share(colour(i), *shine) > 0.5f; };
+                std::vector<bool> met(p.w * p.h);
+                for (int start = 0; start < p.w * p.h; start++) {
+                    if (met[start] || !pale(start)) {
+                        continue;
+                    }
+                    met[start] = true;
+                    const std::vector<int> group = patch({ start }, met, pale);
+                    int round = 0, yellow = 0;
+                    for (int i : group) {
+                        for (const auto& [dx, dy] : { std::pair{ 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) {
+                            const int x = i % p.w + dx, y = i / p.w + dy;
+                            if (x >= 0 && x < p.w && y >= 0 && y < p.h && !pale(y * p.w + x)) {
+                                round++;
+                                yellow += full(y * p.w + x);
+                            }
+                        }
+                    }
+                    for (int i : group) {
+                        lit[i] = group.size() >= 8 && 4 * yellow < round;
+                    }
+                }
+            }
+            const auto cloth = [&](int i) { return places[i] != 0 && !lit[i] && part(i) > 0.5f; };
             std::vector<bool> seen(p.w * p.h);
             std::vector<Patch> patches;
             for (int start = 0; start < p.w * p.h; start++) {
@@ -768,24 +945,41 @@ namespace {
             }
             const auto top_one = std::ranges::max_element(patches, {}, &Patch::high);
             std::vector<bool> placed(p.w * p.h);
+            const auto by_letter = [&](const Patch& q) { // a piece of the cap beside its W, over the nose
+                return q.high == (int)q.on.size() && std::ranges::any_of(q.on, [&](int i) {
+                    for (int d = 0; d < 25; d++) {
+                        const int x = i % p.w + d % 5 - 2, y = i / p.w + d / 5 - 2;
+                        if (x >= left && x < right && y >= top && y < bottom && share(colour(y * p.w + x), DRAWN[WARIO][5]) > 0.5f) {
+                            return true;
+                        }
+                    }
+                    return false;
+                });
+            };
             for (const Patch& q : patches) {
                 const int size = (int)q.on.size();
                 // The cap itself, and what a letter or a hand cuts off it. A shine alone, below it,
                 // is an ear's or a cheek's.
                 const bool main = &q == &*top_one, of_it = main || 10 * size >= (int)top_one->on.size()
-                    || (q.from >= top_one->from && q.to <= top_one->to && q.first >= top_one->first && q.last <= top_one->last);
+                    || (q.from >= top_one->from && q.to <= top_one->to && q.first >= top_one->first && q.last <= top_one->last)
+                    || (p.who == WARIO && (by_letter(q) // his W is at the cap's very side in a picture of him from there
+                        || (2 * q.full >= size && q.from <= top_one->to + 2 && q.to + 2 >= top_one->from && q.first >= top_one->first && q.last <= top_one->last)));
                 const bool beside = 2 * (q.first + q.last) < top_one->first + 3 * top_one->last;
-                const bool skin = 2 * q.full < size && !(of_it && beside);
+                // Wario's ears are speckled with what could be a scrap of it.
+                const bool ear = p.who == WARIO && !main && !by_letter(q) && q.high > 0 && (2 * q.full < size || (size < 8 && q.last > top_one->last));
+                // A shoulder can come up past his nose, but not to the cap.
+                const bool shoulder = p.who == WARIO && !main && (q.high == 0 || q.first > top_one->last) && 100 * size >= p.w * p.h;
+                const bool skin = ear || (2 * q.full < size && !(of_it && beside));
                 // Donkey Kong's mouth is as red as his tie, and darker.
                 const uint16_t place = band.piece == TIE ? (q.bright < 140 ? FACE_PICTURE : BODY_PICTURE)
                     : fur ? (200 * size < p.w * p.h ? 0 : HEAD_PICTURE) // nor is a shade of his bare hands fur
-                    : cap && !skin && ((10 * q.high >= 6 * size && of_it) || (main && 5 * q.high >= size && 10 * q.last < 9 * p.h)) ? HEAD_PICTURE
-                    : (10 * q.low >= 4 * size || (q.last >= bottom - 2 && 10 * q.high < 6 * size)) && !skin && // a hand can hide the chin
+                    : cap && !skin && !shoulder && ((10 * q.high >= 6 * size && of_it) || (main && 5 * q.high >= size && 10 * q.last < 9 * p.h)) ? HEAD_PICTURE
+                    : (10 * q.low >= 4 * size || shoulder || (q.last >= bottom - 2 && 10 * q.high < 6 * size)) && !skin && // a hand can hide the chin
                        p.kind != character_files::HEAD_ONLY ? BODY_PICTURE : 0;
                 for (int i : q.on) {
                     for (int d = 0; place != 0 && d < 9; d++) { // and its edge
                         const int x = i % p.w + d % 3 - 1, y = i / p.w + d / 3 - 1, at = y * p.w + x;
-                        if (x >= 0 && x < p.w && y >= 0 && y < p.h && places[at] != 0 && (d == 4 || !cloth(at))) {
+                        if (x >= 0 && x < p.w && y >= 0 && y < p.h && places[at] != 0 && !lit[at] && (d == 4 || !cloth(at))) {
                             out[at] = place;
                             placed[at] = true;
                         }
@@ -797,6 +991,9 @@ namespace {
                     out[i] = 0;
                 }
             }
+        }
+        if (p.who == WARIO) {
+            wario_edges(p, places, out, colour);
         }
         // Mario's M and Luigi's L keep their colour: what the outline of a white disc in the cap goes round.
         const auto white = [&](int i) {
@@ -950,6 +1147,15 @@ namespace {
         // A face's texture, a blink's, is of the model whose face it is put on.
         const auto turn = [&](const Rgb& c, size_t i) {
             const Mine m = i < mine.size() ? mine[i] : Mine{};
+            if (m.place == LETTER_PICTURE) {
+                return lettered(c, DRAWN[m.who], look(m.who));
+            }
+            if (m.place == SEAM_PICTURE) {
+                return seamed(c, DRAWN[m.who], look(m.who));
+            }
+            if (m.place == CAP_PICTURE || m.place == SHIRT_PICTURE) {
+                return surely(c, DRAWN[m.who], look(m.who), m.place == CAP_PICTURE ? CAP : SHIRT);
+            }
             return m.who < 0 ? c : worn(c, (m.place == FACE ? WEARS : DRAWN)[m.who], look(m.who), m.place);
         };
         if (bits == 16) {
