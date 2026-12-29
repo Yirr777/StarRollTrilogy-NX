@@ -6,10 +6,11 @@
 // its ROM has no page. The green one's Duel Map sheet (func_8010D5B0_option) stays MP3's, Duel's boards
 // being its own, but has Backtrack's page from the start, as Duel has the board (decision 38).
 //
-// The green one, the parties' results, has the coin bank's page after MP3's (src/bank.cpp): its coins and the Stars that
+// The green one asks which to view, the Battle Royal Map or the Duel Map, and has a third choice under them, Bank: the
+// coin bank's sheet (src/bank.cpp), the parties' results' with that one page and no tabs: its coins and the Stars that
 // came in, and from there its costumes, MP2's five and five outfits themed on a board, to buy and put on for any board,
 // and each character's colours, to buy and put on them everywhere (src/character_colours.cpp).
-// An online match has no such page, a bank being each PC's own.
+// An online match has no such choice, a bank being each PC's own.
 //
 // A guest's records are its own game's, kept by src/combined.cpp (minigame_records.txt), a line for each minigame that
 // keeps one, hidden as MP3 hides its own until the minigame has come up. Its boards' games and wins are kept by
@@ -24,7 +25,7 @@
 #define GAME_MP1 1
 #define GAME_MP2 2
 #define GAME_MP3 3
-#define PAGE_BANK 6 // the coin bank's page among the games', and its tab's kind (src/logos.cpp)
+#define PAGE_BANK 6 // the coin bank's page, in a game's place
 
 // The natives: src/combined.cpp's of the Mini-Game Room (mp3-patches/minigame_room.c has their addresses), whether a
 // guest's minigame has come up (1), not yet (0) or its game is not there (-1), and its record's text; src/boards.cpp's
@@ -160,8 +161,7 @@ void castle_tabs(s32 page, s32 y) {
         page_title = func_80061188_main(-1, TITLE_X, TITLE_Y, TITLE_W, TITLE_H, 0);
         func_8005BEE0_main(page_title, 0);
         func_8005FFA8_main(page_title);
-        func_8005B43C_main(page_title, (s32)(u32)(game == PAGE_BANK ? "\x0BL  Coin Bank  R"
-                                                  : game == GAME_MP1 ? "\x0BL  Mario Party  R"
+        func_8005B43C_main(page_title, (s32)(u32)(game == GAME_MP1 ? "\x0BL  Mario Party  R"
                                                   : game == GAME_MP2 ? "\x0BL  Mario Party 2  R" : "\x0BL  Mario Party 3  R"), -1, -1);
     }
 }
@@ -981,6 +981,9 @@ static void colours_page(s16 x, s16 y) {
     }
 }
 
+// Bank is the choice made at the green computer's question (below), so its sheet is the one to open.
+static s32 bank_chosen;
+
 RECOMP_PATCH void func_8010C3E4_option(s32 file, s16 x, s16 y) {
     static const s32 messages[BOARD_LINES] = { MSG_TITLE, 0, MSG_PLAYED, MSG_WON, MSG_TURN, MSG_BACK };
     s16 windows[BANK_WINDOWS]; // the page with the most
@@ -988,14 +991,12 @@ RECOMP_PATCH void func_8010C3E4_option(s32 file, s16 x, s16 y) {
     s16 digits[CHARACTERS][2];
     s8 at_board[GAME_MP3 + 1];
     u8 counts[1 + CHARACTERS];
-    s16 sheets[2], sprites[2]; // the results' and the bank's, where it has a page
-    s16 sheet, face_sprite, digit_sprite, flash;
+    s16 sheet, sprite, face_sprite, digit_sprite, flash;
     s32 i, j, page, game, boards, name, pressed, wins, lines;
-    s32 bank = combined_bank_coins() >= 0;
 
     castle_game_count = 0;
     page_title = -1;
-    for (game = GAME_MP1; game < GAME_MP3; game++) {
+    for (game = GAME_MP1; game < GAME_MP3 && !bank_chosen; game++) {
         at_board[game] = 0;
         if (combined_board_slot(game, 0, board_text) >= 0) {
             castle_games[castle_game_count++] = game;
@@ -1003,18 +1004,10 @@ RECOMP_PATCH void func_8010C3E4_option(s32 file, s16 x, s16 y) {
     }
     at_board[GAME_MP3] = 0;
     page = castle_game_count;
-    castle_games[castle_game_count++] = GAME_MP3;
-    if (bank) {
-        castle_games[castle_game_count++] = PAGE_BANK;
-    }
+    castle_games[castle_game_count++] = bank_chosen ? PAGE_BANK : GAME_MP3; // the bank's is alone, with no tabs
 
     HuPrcSleep(3);
-    sheet = sheets[0] = sheet_make(file, FALSE, x, y, &sprites[0]);
-    if (bank) {
-        sheets[1] = sheet_make(file, TRUE, x, y, &sprites[1]);
-        func_8000BE5C_main(sheets[1], 1.0f, 1.0f);
-        func_8000BB94_main(sheets[1]);
-    }
+    sheet = sheet_make(file, bank_chosen, x, y, &sprite);
     face_sprite = func_8000B838_main(SPRITE_FACES);
     for (i = 0; i < CHARACTERS; i++) {
         faces[i] = InitEspriteSlot(face_sprite, 0, 1);
@@ -1096,9 +1089,6 @@ RECOMP_PATCH void func_8010C3E4_option(s32 file, s16 x, s16 y) {
             } else if (pressed & (BUTTON_L | BUTTON_R)) {
                 HuAudFXPlay(SOUND_PAGE);
                 page = castle_turned(page, pressed);
-                func_8000BB94_main(sheet);
-                sheet = sheets[castle_games[page] == PAGE_BANK];
-                func_8000BB54_main(sheet);
                 castle_tabs(page, y + TABS_Y);
             } else {
                 at_board[game] = (at_board[game] + (pressed & BUTTON_RIGHT ? 1 : boards - 1)) % boards;
@@ -1144,10 +1134,8 @@ RECOMP_PATCH void func_8010C3E4_option(s32 file, s16 x, s16 y) {
     }
     HuSprKill(face_sprite);
     HuSprKill(digit_sprite);
-    for (i = 0; i < 1 + bank; i++) {
-        func_8000C184_main(sheets[i]);
-        HuSprKill(sprites[i]);
-    }
+    func_8000C184_main(sheet);
+    HuSprKill(sprite);
 }
 
 // ---- The green computer's other sheet, the Duel Map (func_8010D5B0_option), MP3's own. It passes over Backtrack's page
@@ -1159,13 +1147,103 @@ RECOMP_PATCH void func_8010C3E4_option(s32 file, s16 x, s16 y) {
 #define SAVE_FLAGS ((const u8*)0x800CC153)
 
 s32 func_80111C50_option(s32, s32);
+void func_80111DAC_option(s32);
+s32 func_80111D58_option(s32, s32, s32);
+void* func_800364DC_main(void*); // a message's text by its number, to be freed
+void func_800365E8_main(void*);
+void func_80054904_main(s16, s16, s16, s16);
 
 static s32 maps_open;
 
+// ---- The question's third choice, Bank, under the Duel Map: a line in MP3's own words' layout. MP3's box holds the
+// question and two choices, so it is a line taller while the question is up, its lower edge where it was.
+#define CHOICE_BANK 2
+#define CASTLE_WINDOW(window) (*(const s16*)(0x80115A78 + (window) * 12)) // the castle's windows, by its own numbers
+#define BOX_H 0x34    // MP3's box (func_80060880_main's kind 0x14)
+#define BOX_LINE 0x10 // and what a line more takes
+
+static char maps_text[0x100];
+
+static void box_lines(s16 id, s32 more) {
+    TextWindow* win = &D_800CC69C_main[id];
+    s16* h = (s16*)((u8*)win + 0x42);
+    s32 to = BOX_H + (more ? BOX_LINE : 0);
+    s32 by = to - *h;
+    s32 above = more ? 2 : 0;
+    s32 i;
+
+    if (by == 0) {
+        return;
+    }
+    *h = to;
+    // 0x46 stays: the rows of the text's bitmaps, made with the window, 0x10 more than MP3's box and enough for the line.
+    // How many of them are drawn is each bitmap's own (func_8005DAA4_main makes the three, as high as the box).
+    if (*(u32*)((u8*)win + 0xE0) != 0) {
+        u8* bitmaps = **(u8***)((u8*)HuSprGet(win->unk_6C, 1) + 0x84);
+
+        for (i = 0; i < 3; i++) {
+            *(s16*)(bitmaps + i * 0xC + 6) = to;
+        }
+    }
+    *(s16*)((u8*)win + 0x52) += by; // the text's room
+    *(s16*)((u8*)win + 0x5A) += by;
+    func_8005BA90_main(id, win->unk3C, win->unk3E - by);
+    // The box is a picture, drawn about its middle; taller, 2 of it above the window, its border being thicker too.
+    HuSprScaleSet(win->unk_6C, win->unk274, 1.0f, (f32)(to + above) / BOX_H);
+    func_80054904_main(win->unk_6C, win->unk274, 0, (to - above - BOX_H) / 2);
+}
+
+// MP3's question with the line for Bank, indented as the line above it.
+static void maps_text_make(void) {
+    char* text = func_800364DC_main((void*)MSG_WHICH_MAP);
+    s32 line = 0;
+    s32 i, at;
+
+    for (i = 0; text[i] != 0 && i < (s32)sizeof(maps_text) - 0x40; i++) {
+        maps_text[i] = text[i];
+        if (text[i] == 0x0A) {
+            line = i;
+        }
+    }
+    func_800365E8_main(text);
+    at = i;
+    for (i = line; i < at && maps_text[i] != 0x0C && at < (s32)sizeof(maps_text) - 8; i++) {
+        maps_text[at++] = maps_text[i];
+    }
+    text_add(&maps_text[at], "\x0C" "Bank\x0D");
+}
+
 // A window's words in the castle.
 RECOMP_PATCH s32 func_80113408_option(s32 window, s32 message) {
+    s32 result = func_80111C50_option(window, message);
+    s16 id = CASTLE_WINDOW(window);
+
     maps_open = message == MSG_WHICH_MAP;
-    return func_80111C50_option(window, message);
+    if (maps_open) {
+        bank_chosen = FALSE;
+        if (combined_bank_coins() >= 0) {
+            maps_text_make();
+            func_8005B43C_main(id, (s32)(u32)maps_text, -1, -1);
+            box_lines(id, TRUE);
+        }
+    } else if (window == 0 && maps_text[0] != 0) {
+        maps_text[0] = 0;
+        box_lines(id, FALSE);
+    }
+    return result;
+}
+
+// The choice made in a window. Bank's sheet opens as the Battle Royal Map's does, the camera at the computer.
+RECOMP_PATCH s32 func_8011345C_option(s32 window) {
+    s32 choice;
+
+    func_80111DAC_option(window);
+    choice = func_80111D58_option(window, 0, 0);
+    if (maps_open && choice == CHOICE_BANK) {
+        bank_chosen = TRUE;
+        return 0;
+    }
+    return choice;
 }
 
 RECOMP_PATCH s32 _CheckFlag(s32 flag) {
