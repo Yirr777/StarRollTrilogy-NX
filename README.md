@@ -114,8 +114,9 @@ Spaces there, off at first too, makes three or four of its spaces MP2's and MP3'
 
 - All eight of MP3's characters play everything. Daisy and Waluigi, whom MP1 and MP2 never had, play those games'
   minigames as themselves, with their own models, faces, names and voices.
-- Toad, Baby Bowser and Game Guy can play too, once Party Extras is on (General tab; off by default, from the next
+- Toad, Baby Bowser and Belltop can play too, once Party Extras is on (General tab; off by default, from the next
   start): a party's character select has a third row with them, made from your own Mario Party 3.
+  Each is marked Experimental there until it is well tested.
   They look and sound like themselves in all three games. A few things made for one character in MP1's and MP2's
   minigames (a car, a doll, a bowling pin) are still those of the character whose place each takes. Not in online play.
 - Daisy and Waluigi can be played in MP3's Story Mode too, where Luigi, Peach and Wario take the parts they leave open.
@@ -131,8 +132,9 @@ Spaces there, off at first too, makes three or four of its spaces MP2's and MP3'
 - Fast-Forward: hold the right bumper, or Tab, to play the game three times as fast, for the computer players' turns or
   an event seen before. The music and sounds keep their normal speed. The General tab sets its speed (2x to 5x),
   whether it is held or pressed on and off, and how loud the game is meanwhile, down to silent.
-- Two more options come with Party Extras on (General tab). Startup Logos goes straight to the title screen, and Mode
-  Rules starts Battle Royal, Duel and the Mini-Game Room without asking whether you want to hear the rules.
+- Three more options come with Party Extras on (General tab). Startup Logos goes straight to the title screen, Mode
+  Rules starts Battle Royal, Duel and the Mini-Game Room without asking whether you want to hear the rules, and Board
+  Introduction starts a board at the first star's place and the first turn, the players in a random order.
 - Rewind and save states, once Rewind and Save States is on (General tab; off by default, from the next start): hold the
   left stick pressed in, or Backspace, to go back through the last minutes. F5 keeps one moment and F7 returns to it,
   until the program closes. The Controls tab binds them to a gamepad. Not in online play.
