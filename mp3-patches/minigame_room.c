@@ -7,7 +7,8 @@
 // and src/combined.cpp playing the guest's when MP3 leaves for the stand-in, then back to the room. Its window shows
 // its picture and its rules as MP3's own books do (src/room_books.cpp has both). The shelf's hover count
 // (func_80108CF4) counts the guests' too, a shelf with only guests' books open can be picked (func_80108DDC), and
-// so can the room itself in the mode select (GWMgUnlockCheck).
+// so can the room itself in the mode select (GWMgUnlockCheck). The guests' secret ones, MP1's Bumper Ball Maze 1-3 and
+// MP2's Driver's Ed 1-5, are on MP3's ??? shelf, its own three secrets', and not on the Item shelf.
 //
 // A minigame not yet open can be bought with the coin bank's coins (src/bank.cpp), MP3's own too: the glove stops on its
 // grey book, whose window has its name, the price and what the bank holds, and A asks. In an online match nothing is
@@ -123,6 +124,7 @@ extern u8 D_800D20AC_main[];              // + 4: the shelf a minigame was picke
 #define BUTTON_B 0x4000
 #define BUTTON_L 0x0020
 #define BUTTON_R 0x0010
+#define KIND_ITEM 5
 #define KIND_SPECIAL 7
 #define BOOKS 25
 #define PAGES 12
@@ -136,6 +138,11 @@ extern u8 D_800D20AC_main[];              // + 4: the shelf a minigame was picke
 // The minigame table's types as roulette.c's kinds (enums.h's MINIGAME_TYPE).
 static const s8 roulette_kind[8] = { MINIGAME_4P, MINIGAME_2V2, MINIGAME_1V3, MINIGAME_BATTLE,
                                      MINIGAME_1V1, MINIGAME_ITEM, -1, -1 };
+
+// The guests' secret minigames, the last of their Item lists (roulette.c): MP2's Driver's Ed courses and MP1's Bumper
+// Ball Mazes, what their own games open last. They are the ??? shelf's, beside MP3's own.
+#define MP2_SECRET 5
+#define MP1_SECRET 3
 
 // The page each shelf was left on, for its next pick.
 static u8 shelf_page[7];
@@ -160,11 +167,23 @@ static char book_text[512] __attribute__((aligned(8)));
 static char page_text[64] __attribute__((aligned(8)));
 
 static const GuestMinigame* guest_pool(s32 game, s32 kind, s32* count) {
+    s32 type = kind == KIND_SPECIAL ? MINIGAME_ITEM : roulette_kind[kind & 7];
+    s32 secret = game == GAME_MP1 ? MP1_SECRET : MP2_SECRET;
+    const GuestMinigame* pool;
+
     *count = 0;
-    if (roulette_kind[kind & 7] < 0) {
+    if (type < 0) {
         return NULL;
     }
-    return game == GAME_MP1 ? mp1_pool(roulette_kind[kind], count) : mp2_room_pool(roulette_kind[kind], count);
+    pool = game == GAME_MP1 ? mp1_pool(type, count) : mp2_room_pool(type, count);
+    if (type == MINIGAME_ITEM) {
+        *count -= secret;
+        if (kind == KIND_SPECIAL) {
+            pool += *count;
+            *count = secret;
+        }
+    }
+    return pool;
 }
 
 char* text_add(char* at, const char* text) {
@@ -539,8 +558,12 @@ static void book_show(s32 shelf, s32 page, s32 book, s16 window, u16 picture, u1
         // One not yet open, a guest's or MP3's own. MP3 has no words for it: its glove never stops on one, but a page
         // turned under the glove does, and message 0x4401, its code's for this, is another minigame's rules under the
         // last book's name. MP3 has ? and . at 0xC3 and 0x85: their ASCII codes crash its text.
-        text_add(book_text, "\x0B\x05\xC3\xC3\xC3\x08\x0A" "Not played yet\x85 It opens\x0A"
-                            "once it comes up in a\x0A" "party\x85");
+        // The ??? shelf's three of MP3's own never come up in a party: they open by what is done in the game.
+        text_add(book_text, kind == KIND_SPECIAL && pages[page].game == 0
+                                ? "\x0B\x05\xC3\xC3\xC3\x08\x0A" "A secret of Mario Party 3\x85\x0A"
+                                  "It opens by what you do\x0A" "in the game\x85"
+                                : "\x0B\x05\xC3\xC3\xC3\x08\x0A" "Not played yet\x85 It opens\x0A"
+                                  "once it comes up in a\x0A" "party\x85");
         func_8000BB94_main(picture);
         func_8000BB94_main(marker);
         func_8005B43C_main(window, (s32)(u32)book_text, -1, -1);
@@ -648,8 +671,10 @@ static void shelves_lower(void) {
     }
 }
 
-// MP3's first minigame of a type, to stand in for a guest's of it.
-static s32 stand_in(s32 type) {
+// MP3's first minigame of a shelf's type, to stand in for a guest's of it: an Item one for the ??? shelf's, which are
+// played alone too.
+static s32 stand_in(s32 kind) {
+    s32 type = kind == KIND_SPECIAL ? KIND_ITEM : kind;
     s32 i;
     for (i = 0; i < 0x46; i++) {
         if (D_800A6D44_main[i].minigameType == type) {
@@ -710,8 +735,8 @@ RECOMP_PATCH void func_801090C4_mgmode(u16 shelf) {
     if (page != 0) {
         page_set(shelf, page, count);
     }
-    // With nothing open there, the first page with something: MP3's is empty on a new save, where the Item shelf has
-    // only Driver's Ed.
+    // With nothing open there, the first page with something: MP3's is empty on a new save, where the ??? shelf has
+    // Driver's Ed.
     for (i = 0; i < page_count && !page_open((s16)shelf, count); i++) {
         page = i;
         page_set(shelf, page, count);
@@ -917,17 +942,18 @@ static s32 shelf_open(s32 shelf, s32* of) {
     return open;
 }
 
-// Whether a shelf sells minigames: all but the special one do, unless in an online match.
+// Whether a shelf sells minigames: all do, unless in an online match, the ??? one MP1's alone.
 static s32 shelf_sells(s32 shelf) {
-    return D_801191E4_mgmode[shelf] != KIND_SPECIAL && combined_bank_coins() >= 0;
+    return (D_801191E4_mgmode[shelf] != KIND_SPECIAL || combined_room_unlocked(GAME_MP1, 0) >= 0) &&
+           combined_bank_coins() >= 0;
 }
 
 // The shelf's hover text: how many of its minigames are open, and MP3's words for none, some or all. MP3's for none say
 // there is nothing to play, which reads as a shelf not worth picking, so one that sells them says that instead.
 RECOMP_PATCH void func_80108CF4_mgmode(s16 shelf) {
     // By kind, in roulette_kind's order.
-    static const char* const kinds[KIND_SPECIAL] = { "4=Player", "2 vs\x85 2", "1 vs\x85 3", "Battle", "Duel", "Item",
-                                                     "Game Guy" };
+    static const char* const kinds[KIND_SPECIAL + 1] = { "4=Player", "2 vs\x85 2", "1 vs\x85 3", "Battle", "Duel",
+                                                         "Item", "Game Guy", "\xC3\xC3\xC3" };
     s32 all;
     s32 open = shelf_open(shelf, &all);
     s32 state = open == all ? 0xE : open != 0 ? 7 : 0;
@@ -945,8 +971,8 @@ RECOMP_PATCH void func_80108CF4_mgmode(s16 shelf) {
 }
 
 // The shelves, the glove going from one to another until one is picked, as MP3's own (written out in C) but for which can
-// be: one with any of its minigames open, the guests' too, where MP3 asks for one of its own, or any for sale (all but
-// the special shelf, unless in an online match). On a new save the Item shelf has only MP2's Driver's Ed.
+// be: one with any of its minigames open, the guests' too, where MP3 asks for one of its own, or any for sale (not in an
+// online match). On a new save MP2's Driver's Ed is open on the ??? shelf.
 #define SHELF_PLACES ((s16*)0x80119170)
 
 static void shelves_glove(s16 shelf) {
