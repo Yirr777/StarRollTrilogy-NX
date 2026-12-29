@@ -1,1 +1,0 @@
-- **Everyone holds their flags on the rules page of Shy Guy Says.** Waluigi, Daisy and the New Characters stood there with empty hands, in Mario Party 1's and in Mario Party 2's ([#758](https://github.com/n64hub/mario-party-trinity-recomp/issues/758)).
