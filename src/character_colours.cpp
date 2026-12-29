@@ -23,7 +23,6 @@
 #include <string_view>
 #include <vector>
 
-#include "librecomp/game.hpp"
 #include "recomp.h"
 
 #include "bank.h"
@@ -1217,7 +1216,7 @@ void combined_portrait_in_outfit(std::span<uint8_t> file, int chr, int outfit) {
 static bool of_party(uint8_t* rdram, bool& select) {
     constexpr gpr OVERLAY = (gpr)(int32_t)0x800CE200, FOR = (gpr)(int32_t)0x8011A938, PLAY_MODE = (gpr)(int32_t)0x800CD058;
     constexpr int32_t SETUP = 0x78;
-    uint8_t* parked = recomp::slots::parked_rdram(0);
+    uint8_t* parked = combined_mp3_parked();
     rdram = parked != nullptr ? parked : rdram;
     select = parked == nullptr && MEM_W(0, OVERLAY) == SETUP;
     return select ? MEM_H(0, FOR) == 0 : (MEM_B(0, PLAY_MODE) & 6) == 0;
