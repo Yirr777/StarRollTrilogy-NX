@@ -1,6 +1,6 @@
 // Yoshi in another colour, bought at the coin bank (docs/decisions.md, 89). Every file the three games read from their
-// ROMs is unpacked by one function of theirs, and their patches (mp1-patches/character_colours.c and its fellows) hand each to
-// combined_character_file once it is: what is Yoshi's in it is recoloured where it lies, before the game has seen it. So a
+// ROMs is unpacked by one function of theirs, and their patches (mp1-patches/character_colours.c and its fellows) hand
+// each to combined_character_file once it is: what is Yoshi's in it is recoloured where it lies, before the game has seen it. So a
 // colour is on his models, his icons and portraits, in every scene and with any costume of MP2's, and no scene has to
 // know. A board outfit (src/costumes.cpp's combined_outfit) has a colour of its own for him and is left as it is.
 //

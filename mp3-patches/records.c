@@ -511,8 +511,8 @@ static s32 board_read(s32 game, s32 board, u8* counts) {
 }
 
 // The coin bank's page: its lines, made and shown one by one as a board's are, MP3's "Back" last in its own place, and
-// over it what it sells, each with its button: the costumes, where there are any, the characters' colours, and the special banks,
-// where MP1 is there to play them. Its two numbers have windows of their own, as the tab stops are too far apart to end
+// over it what it sells, each with its button: the costumes, where there are any, the characters' colours, and the special
+// banks, where MP1 is there to play them. Its two numbers have windows of their own, as the tab stops are too far apart to end
 // both at one place.
 #define BANK_WINDOWS 12 // its lines, and the numbers' windows
 #define BACK_TOP ((s32)BOARD_LAYOUT[BOARD_LINES - 1][1])

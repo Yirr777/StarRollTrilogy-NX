@@ -7,9 +7,9 @@
 // finished on it. Each of MP3's eight characters wears one of MP2's five ("wears3 2": Yoshi, the wizard's), and the whole
 // party can wear a board's instead ("party 6"), which leaves what each has on under it. Both are for every board of a party
 // until they are changed: on the character select (offer_looks), or on the green computer, which dresses all eight at once.
-// Before each had their own it was one for everybody ("worn 2"), and such a file is still read. The characters' colours are there the
-// same way, each one's own: Yoshi's ("yoshis 5" and "yoshi 2", src/yoshi.cpp), and the others' five by who they are
-// ("colours0 5" and "colour0 2": Mario, src/character_colours.cpp).
+// Before each had their own it was one for everybody ("worn 2"), and such a file is still read. The characters' colours
+// are there the same way, each one's own: Yoshi's ("yoshis 5" and "yoshi 2", src/yoshi.cpp), and the others' five by who
+// they are ("colours0 5" and "colour0 2": Mario, src/character_colours.cpp).
 //
 // It sells special banks too, MP1's Lucky Box and Casino Box and two of the program's own ("specials 3", a bit each in
 // Special's order, and "special 1", the one in use): each party's coins, the Stars' with them, come to more there, by a
