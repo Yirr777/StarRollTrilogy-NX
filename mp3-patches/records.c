@@ -179,8 +179,7 @@ s32 castle_turned(s32 page, s32 pressed) {
     return (page + (pressed & BUTTON_R ? 1 : castle_game_count - 1)) % castle_game_count;
 }
 
-// ---- What both sheets do: the sheet opening and closing, and a line's flash, a white bar that fades off it.
-// The green one's sheet without its PARTY MODE RESULTS banner, for the coin bank's page, which is no result. The picture
+// ---- The green one's sheet without its PARTY MODE RESULTS banner, for the coin bank's page, which is no result. The picture
 // (its file 0xE/0x2E, 278x210, a byte a pixel) has only its two greens' stripes behind the banner, a row each. The rows
 // under it, to the dark panel's top, go too: there the shell on the panel comes out over it, cut off flat by the banner.
 #define SHEET_W 278
@@ -210,6 +209,7 @@ static s16 bank_sheet(s32 file) {
     return sprite;
 }
 
+// ---- What both sheets do: the sheet opening and closing, and a line's flash, a white bar that fades off it.
 static s16 sheet_make(s32 file, s32 bank, s16 x, s16 y, s16* sprite) {
     s16 slot;
 
