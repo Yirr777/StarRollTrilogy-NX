@@ -154,6 +154,12 @@ set(RT64_DROP_CPU_WRITTEN_FRAMEBUFFERS ON)
 # than the one row found, RT64 drops the find and drew the join from an empty texture: a gap across the letters, as in
 # "View Map" by the star (#666). RT64_TILE_COPY_TMEM_FALLBACK draws it from what the game loaded.
 set(RT64_TILE_COPY_TMEM_FALLBACK ON)
+# RT64 puts what RDRAM holds of a framebuffer over its picture where that differs from the hash it last took of it, as a
+# write by the CPU, and takes that hash only as the framebuffer is shown. RDRAM never holds the picture (render to RAM is
+# off), so anything that changed there since showed for a frame in the 4:3 middle, with the wide sides as drawn: black on
+# MP3's results screen, back from MP1's Tug o' War. MP3 and MP1 clear a framebuffer by a fill before they draw it,
+# and RT64_HASH_FILLED_FRAMEBUFFERS takes the hash again as such a list ends.
+set(RT64_HASH_FILLED_FRAMEBUFFERS ON)
 
 function(combined_add_guest)
     set_target_properties(MarioParty3Recompiled PROPERTIES OUTPUT_NAME "${COMBINED_PROGRAM_ID}")

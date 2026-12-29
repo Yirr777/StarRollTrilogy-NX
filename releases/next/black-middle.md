@@ -1,0 +1,1 @@
+- **No black middle for a moment back from another game's minigame.** After one of Mario Party 1's or 2's minigames, the middle of the results screen could go black for a single frame while its sides still showed the board.
