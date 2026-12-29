@@ -208,9 +208,13 @@ has come up in a party.
   (`party_over` in `mp3-patches/boards.c`, `combined_board_count(guest, chr)`, 0x8F000FB4). Before, a guest board's
   games were counted in MP3's save as its host's, Chilly Waters, and those stay there. In an online match the counts
   are the host's, sent with its other files, and no other player's are written. The green one's Duel Map sheet is MP3's
-  own, with Backtrack's page from the start (`mp3-patches/records.c`'s `_CheckFlag`). After MP3's page the green one has
-  the coin bank's (`PAGE_BANK`, `bank_page`): its coins, the Stars that came in and what they are for, A for the costumes, Z for the characters' colours and START for the special banks it sells, its tab a mark of
-  our own (`bank_mark`, `src/logos.cpp`). An online match has no such page, since the bank is each PC's own.
+  own, with Backtrack's page from the start (`mp3-patches/records.c`'s `_CheckFlag`). The green one's
+  question, MP3's Battle Royal Map or Duel Map, has a third choice below them, Bank (`maps_text_make`,
+  `func_8011345C_option`), in a box a line taller while it is asked (`box_lines`: each of a window's three text bitmaps
+  has a drawn height of its own, and the box is a picture that is scaled). It opens the coin bank's sheet (`PAGE_BANK`,
+  `bank_page`), one page with no tabs, where L and R do nothing: its coins, the Stars that came in and what they are
+  for, A for the costumes, Z for the characters' colours and START for the special banks it sells. An online match has
+  no such choice, since the bank is each PC's own.
 - **The castle's Sound Room.** Toad's Music Box and the Parrot Box, in the same castle, have pages for each game too,
   MP3's shown first and as they were (what they hide until it is won still hidden): L and R turn the games, with the
   logo tabs over the list, and left and right the shown game's pages. `mp3-patches/music_room.c` replaces
