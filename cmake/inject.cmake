@@ -154,6 +154,10 @@ set(RT64_DROP_CPU_WRITTEN_FRAMEBUFFERS ON)
 # than the one row found, RT64 drops the find and drew the join from an empty texture: a gap across the letters, as in
 # "View Map" by the star (#666). RT64_TILE_COPY_TMEM_FALLBACK draws it from what the game loaded.
 set(RT64_TILE_COPY_TMEM_FALLBACK ON)
+# While RT64's drawing ran behind the game, it dropped every present for the next one, queued already: MP1's Tipsy Tourney
+# showed one picture for 11 to 30 s on a busy PC as the minigame went on, and Handcar Havoc did once.
+# RT64_DROP_FOR_DRAWN_PRESENTS drops one only for a newer one that is drawn, as MP2's own build has it on for.
+set(RT64_DROP_FOR_DRAWN_PRESENTS ON)
 
 function(combined_add_guest)
     set_target_properties(MarioParty3Recompiled PROPERTIES OUTPUT_NAME "${COMBINED_PROGRAM_ID}")
