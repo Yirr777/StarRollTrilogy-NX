@@ -17,8 +17,8 @@ diff --git a/src/game/config.cpp b/src/game/config.cpp
      if (!app_dir.empty()) {
 @@ -66,6 +73,9 @@ void marioparty::init_config() {
      mp_rewind::add(general);
-     mp3_party_extras::add(general);
      mp3_skips::add(general);
+     mp3_party_extras::add(general);
 +#ifdef COMBINED_SETTINGS
 +    combined_general_options(general);
 +#endif

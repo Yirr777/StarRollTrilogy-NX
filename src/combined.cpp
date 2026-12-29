@@ -1231,10 +1231,11 @@ namespace {
     // (extra_guests, mp3_extra::Extra), whom MP3 plays as one of its own in another body.
     constexpr int EXTRA = 8, WHO = EXTRA + extra_guests::LOOKS;
     // Their names as MP1's and MP2's tables have room for (7 letters), and in full.
-    const char* const mp3_names[WHO] = { "MARIO", "LUIGI", "PEACH", "YOSHI", "WARIO", "DK", "WALUIGI", "DAISY",
-        "TOAD", "TOAD", "BABY B", "BABY B", "BABY B", "BELLTOP" };
-    const char* const full_names[WHO] = { "MARIO", "LUIGI", "PEACH", "YOSHI", "WARIO", "DK", "WALUIGI", "DAISY",
-        "TOAD", "BATTLE T", "BABY BOWSER", "BABY BOWSER", "BABY BOWSER", "BELLTOP" };
+    constexpr const char* mp3_names[] = { "MARIO", "LUIGI", "PEACH", "YOSHI", "WARIO", "DK", "WALUIGI", "DAISY",
+        "TOAD", "TOAD", "BABY B", "BABY B", "BABY B", "BELLTOP", "TOAD" };
+    constexpr const char* full_names[] = { "MARIO", "LUIGI", "PEACH", "YOSHI", "WARIO", "DK", "WALUIGI", "DAISY",
+        "TOAD", "BATTLE T", "BABY BOWSER", "BABY BOWSER", "BABY BOWSER", "BELLTOP", "TOAD" };
+    static_assert(std::size(mp3_names) == WHO && std::size(full_names) == WHO);
     // The one its name picture says: in full where that is about as wide as WALUIGI, a corner's room.
     const char* picture_name(int who) { return strlen(full_names[who]) > 8 ? mp3_names[who] : full_names[who]; }
     // A name with a small letter after each word's first.
@@ -5717,17 +5718,18 @@ namespace {
         using namespace guest_files;
 
         // The colours each is known by, MP3's: what a thing of theirs has most of, what goes with that, their hands, and
-        // what they wear, with what is under it. A thing of one colour has the first, which none of the others has:
-        // Toad's is the white of his cap (its spots are Mario's red), Baby Bowser's his shell, darker than Luigi's green.
+        // what they wear, with what is under it. A thing of one colour has the first, which nobody else in a party has:
+        // Toad's is the white of his cap (only one of the two can play), Baby Bowser's his shell, darker than Luigi's green.
         enum Colour : uint8_t { MAIN, SECOND, SKIN, BODY, SHIRT, COLOURS };
         struct Shade { float hue, saturation, value; };
         constexpr Shade SHADES[extra_guests::LOOKS][COLOURS] = {
-            { { 220, 0.04f, 1.0f }, { 0, 0.95f, 0.9f }, { 24, 0.42f, 0.95f }, { 228, 0.95f, 0.9f }, { 220, 0.04f, 0.95f } },
+            { { 220, 0.04f, 1.0f }, { 220, 0.95f, 0.9f }, { 24, 0.42f, 0.95f }, { 228, 0.95f, 0.9f }, { 220, 0.04f, 0.95f } },
             { { 166, 0.85f, 0.95f }, { 18, 0.9f, 0.97f }, { 24, 0.42f, 0.95f }, { 18, 0.9f, 0.95f }, { 22, 0.6f, 1.0f } },
             { { 128, 0.9f, 0.5f }, { 40, 0.85f, 0.95f }, { 40, 0.8f, 0.95f }, { 128, 0.9f, 0.5f }, { 40, 0.85f, 0.95f } },
             { { 354, 0.9f, 0.55f }, { 40, 0.85f, 0.95f }, { 40, 0.8f, 0.95f }, { 354, 0.9f, 0.55f }, { 40, 0.85f, 0.95f } },
             { { 222, 0.85f, 0.7f }, { 40, 0.85f, 0.95f }, { 40, 0.8f, 0.95f }, { 222, 0.85f, 0.7f }, { 40, 0.85f, 0.95f } },
             { { 52, 0.88f, 0.95f }, { 343, 0.9f, 0.8f }, { 30, 0.35f, 0.95f }, { 343, 0.9f, 0.8f }, { 30, 0.35f, 0.95f } },
+            { { 220, 0.04f, 1.0f }, { 46, 0.95f, 0.95f }, { 24, 0.42f, 0.95f }, { 228, 0.95f, 0.9f }, { 220, 0.04f, 0.95f } },
         };
 
         // The colours of a texture (guest_files' number of it; -1 the model's own, COL1; a picture has the one, 0) from
