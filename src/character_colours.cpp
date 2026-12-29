@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <cstring>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -391,6 +392,31 @@ namespace {
         return {};
     }
 
+    // Waluigi's or Daisy's, where src/combined.cpp made a model of theirs of another character's: its textures are named
+    // as that one's, but for a W or a D at the end or, where that makes two alike, at the start (own_names). The name
+    // is made that character's again, as their clothes are where that one's were. One made for a Party Extras' character
+    // has a digit there, and is no one's here.
+    int made_for(std::string& name) {
+        if (name.size() < 6) {
+            return NOBODY;
+        }
+        const std::string_view end = std::string_view(name).substr(name.size() - 4);
+        if (end == "_DEW" || end == "_DED") {
+            name.back() = 'F';
+            return end == "_DEW" ? WALUIGI : DAISY;
+        }
+        if (end.starts_with("_DE") && end[3] >= '0' && end[3] <= '9') {
+            name.clear();
+            return NOBODY;
+        }
+        if ((name[0] == 'W' || name[0] == 'D') && name[1] == '0' && name[2] == '0' && name[5] == '_') {
+            const int who = name[0] == 'W' ? WALUIGI : DAISY;
+            name[0] = 'c';
+            return who;
+        }
+        return NOBODY;
+    }
+
     // A model's meshes as the bands' places have them.
     uint8_t mesh_place(std::string_view name, bool lady, bool men_too) {
         const auto has = [&](std::string_view s) { return name.find(s) != name.npos; };
@@ -625,14 +651,16 @@ namespace {
             chunks.push_back({ u32(form, at), form.subspan(data, size) });
             at = data + size + (size & 1);
         }
-        std::vector<std::string_view> names;
+        std::vector<std::string> named;
+        std::vector<int> made;
         for (const Chunk& c : chunks) {
             const size_t count = c.tag == STRG ? u16(c.data, 0) : 0;
             for (size_t i = 0, p = 2 + count; i < count && 2 + i < c.data.size() && p + c.data[2 + i] <= c.data.size(); i++) {
-                names.emplace_back((const char*)c.data.data() + p, c.data[2 + i]);
+                made.push_back(made_for(named.emplace_back((const char*)c.data.data() + p, c.data[2 + i])));
                 p += c.data[2 + i];
             }
         }
+        const std::vector<std::string_view> names(named.begin(), named.end());
         std::vector<Texture> textures;
         bool guests[2]{}, bodies[8]{}, body = false, others = false;
         for (const Chunk& t : chunks) {
@@ -646,7 +674,8 @@ namespace {
                 return false;
             }
             const size_t w = u16(t.data, 5), h = u16(t.data, 7), bytes = std::min<size_t>(u32(t.data, 13), t.data.size() - 17);
-            const Owner owner = owner_of(name);
+            Owner owner = owner_of(name);
+            owner.who = owner.who != NOBODY && made[id] != NOBODY ? made[id] : owner.who;
             guests[0] = guests[0] || name.starts_with("c300");
             guests[1] = guests[1] || name.starts_with("c301");
             if (owner.who != NOBODY && !owner.face && name[0] == 'c') {
