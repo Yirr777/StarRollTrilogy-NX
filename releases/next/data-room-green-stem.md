@@ -1,1 +1,0 @@
-- **The Data Room's green computer.** With more than 30 frames a second, as the camera set off toward the computer in Peach's Castle, a dark green stem stood in front of its screen for one frame. The camera now moves the whole room together in the frames between the game's own.

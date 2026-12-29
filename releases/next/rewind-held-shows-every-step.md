@@ -1,1 +1,0 @@
-- **Rewind held back shows the way back** ([#711](https://github.com/n64hub/mario-party-trinity-recomp/issues/711)): holding Rewind plays the last seconds backwards on the screen, also past the start of a minigame and into the menus before it. The picture stood still, or stayed black, until Rewind was let go.
