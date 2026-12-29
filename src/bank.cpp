@@ -7,9 +7,9 @@
 // finished on it. Each of MP3's eight characters wears one of MP2's five ("wears3 2": Yoshi, the wizard's), and the whole
 // party can wear a board's instead ("party 6"), which leaves what each has on under it. Both are for every board of a party
 // until they are changed: on the character select (offer_looks), or on the green computer, which dresses all eight at once.
-// Before each had their own it was one for everybody ("worn 2"), and such a file is still read. The characters' colours are there the
-// same way, each one's own: Yoshi's ("yoshis 5" and "yoshi 2", src/yoshi.cpp), and the others' five by who they are
-// ("colours0 5" and "colour0 2": Mario, src/character_colours.cpp).
+// Before each had their own it was one for everybody ("worn 2"), and such a file is still read. The characters' colours
+// are there the same way, each one's own: Yoshi's ("yoshis 5" and "yoshi 2", src/yoshi.cpp), and the others' five by who
+// they are ("colours0 5" and "colour0 2": Mario, src/character_colours.cpp).
 //
 // It sells special banks too, MP1's Lucky Box and Casino Box and two of the program's own ("specials 3", a bit each in
 // Special's order, and "special 1", the one in use): each party's coins, the Stars' with them, come to more there, by a
@@ -18,8 +18,8 @@
 // In an online match every player's own bank gets the party's coins, as the minigames that come up go in every player's
 // own list, but nothing is sold for the rest of the run: the room goes by the host's list then (src/combined.cpp's
 // own_files_online), the same on every PC, and a bank is not. The costumes worn there are the host's ("C 3 2" among the
-// files it sends, a character's each), and so are the characters' colours ("K 3 2") and the special bank ("S 1"), so that every PC
-// has the same models and the same scene.
+// files it sends, a character's each), and so are the characters' colours ("K 3 2") and the special bank ("S 1"), so
+// that every PC has the same models and the same scene.
 //
 // Rewind and save states put it back with the games, and the played list with it (src/combined.cpp): a party taken back
 // and played on again pays in once, and a minigame's coins never come back with it left open.

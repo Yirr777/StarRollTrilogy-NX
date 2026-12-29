@@ -525,8 +525,8 @@ static s32 board_read(s32 game, s32 board, u8* counts) {
 }
 
 // The coin bank's page: its lines, made and shown one by one as a board's are, MP3's "Back" last in its own place, and
-// over it what it sells, each with its button: the costumes, where there are any, the characters' colours, and the special banks,
-// where MP1 is there to play them. Its two numbers have windows of their own, as the tab stops are too far apart to end
+// over it what it sells, each with its button: the costumes, where there are any, the characters' colours, and the special
+// banks, where MP1 is there to play them. Its two numbers have windows of their own, as the tab stops are too far apart to end
 // both at one place.
 #define BANK_WINDOWS 12 // its lines, and the numbers' windows
 #define BACK_TOP ((s32)BOARD_LAYOUT[BOARD_LINES - 1][1])
@@ -591,13 +591,14 @@ static s32 bank_page(s16* windows, s16 flash, s16 x, s16 y) {
 }
 
 // What the bank sells, on the same sheet, in pages of five and a line to a second one: the costumes (src/costumes.h's
-// numbers), MP2's five and the five outfits themed on a board, and a character's colours, picked from a list of the eight
-// (colours_page): Yoshi's ten (src/yoshi.cpp's) and five for each other (src/character_colours.cpp's). Each has its price until it is bought, then whether it is on. An outfit's board has to be played first. The glove picks one: A asks
-// before it buys one, which puts it on, and puts a bought one on or takes it off. Here all four players put a costume on
-// or take it off, and the character select changes one character's with L and R, the party's board outfit with Start, and
-// colour with Z (src/bank.cpp's offer_looks). A costume is worn on every board (src/boards.cpp's
-// combined_boards_costume), a colour in every scene of the three games. The four special banks have one page, and what each does is in its
-// question.
+// numbers), MP2's five and the five outfits themed on a board, and a character's colours, picked from a list of the
+// eight (colours_page): Yoshi's ten (src/yoshi.cpp's) and five for each other (src/character_colours.cpp's). Each has
+// its price until it is bought, then whether it is on. An outfit's board has to be played first. The glove picks one: A
+// asks before it buys one, which puts it on, and puts a bought one on or takes it off. Here all four players put a
+// costume on or take it off, and the character select changes one character's with L and R, the party's board outfit
+// with Start, and colour with Z (src/bank.cpp's offer_looks). A costume is worn on every board (src/boards.cpp's
+// combined_boards_costume), a colour in every scene of the three games. The four special banks have one page, and what
+// each does is in its question.
 #define SHOP_ROWS 5 // a page's, of its own numbers
 #define COSTUME_PRICE 500
 #define COLOUR_PRICE 200 // but Yoshi's last two

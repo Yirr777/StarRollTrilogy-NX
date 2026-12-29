@@ -787,24 +787,130 @@ namespace {
         }
 
         // A script's first ops, to its first delay or an op not of these: its wave, the rate it plays it at if it sets
-        // one (else the wave's own), its volume and 0x9B, and its note: the pitch, in cents, and the ticks it is held
-        // when the script ends it (a 0x10, a 0x90 with a delay, then 0x91), else 0. MP3's sounds of a body are one
-        // sample or two at a pitch of each character's, all in the rate and the note.
-        struct Script { int wave = -1; int rate = -1; int volume = -1; int fx = -1; int16_t pitch = 0; uint8_t hold = 0; };
+        // one (else the wave's own), its volume and 0x9B, and its note's pitch, in cents. MP3's sounds of a body are one
+        // sample or two at a pitch of each character's, all in the rate and the note. Then its ending, what it does
+        // once the note plays (read_ending).
+        struct Script {
+            int wave = -1; int rate = -1; int volume = -1; int fx = -1; int16_t pitch = 0;
+            std::vector<uint8_t> ending;
+        };
+        // How many bytes an op of an ending has after it (and after its delay), -1 for one not known.
+        int ending_args(uint8_t op) {
+            switch (op) {
+                case 0x81: case 0x91: return 0;            // nothing, the note's end
+                case 0x94: case 0x95: case 0x96: case 0x9B: return 1; // the volume, a step of it, the pan
+                case 0x9A: return 2;                       // a step of the pitch
+                default: return -1;
+            }
+        }
+        // A script from its first delay (or jump) to its end, as ops that can stand after any note: a line is often
+        // cut short of its sample, faded out and its note ended (Daisy's cry of 0x286, 2 s long, is gone in 1.4 s). A
+        // jump (0x83) is followed, not copied; a loop (0x82) is of the bytes just before it, so its offset holds. A
+        // 0x90 with a delay is the note itself, held: its pitch is the script's, the delay a 0x81's. Empty, which lets
+        // the sample play out, when the script has an op not known here.
+        void read_ending(std::span<const uint8_t> b, size_t i, Script& s) {
+            std::vector<uint8_t> ending;
+            size_t segment = 0; // where the bytes since the last jump start
+            for (int ops = 0; ops < 32 && i + 8 <= b.size(); ops++) {
+                const uint8_t op = b[i] | 0x80;
+                if (b[i] == 0x80) {
+                    ending.push_back(0x80);
+                    s.ending = std::move(ending);
+                    return;
+                }
+                if (b[i] == 0x83) {
+                    i += (int32_t)be32(b, i + 1);
+                    segment = ending.size();
+                    continue;
+                }
+                if (b[i] == 0x82) {
+                    const int back = -(int16_t)(b[i + 2] << 8 | b[i + 3]);
+                    if (back <= 0 || (size_t)back > ending.size() - segment) {
+                        return;
+                    }
+                    ending.insert(ending.end(), b.begin() + i, b.begin() + i + 4);
+                    i += 4;
+                    continue;
+                }
+                size_t args = i + 1;
+                if ((b[i] & 0x80) == 0) { // the delay: 7 bits a byte, bit 7 set on all but the last
+                    while (args < i + 4 && (b[args] & 0x80) != 0) {
+                        args++;
+                    }
+                    args++;
+                }
+                if (op == 0x90 && ending.empty()) {
+                    s.pitch = (int16_t)(b[args] << 8 | b[args + 1]);
+                    if (args > i + 1) {
+                        ending.push_back(0x01);
+                        ending.insert(ending.end(), b.begin() + i + 1, b.begin() + args);
+                    }
+                    i = args + 2;
+                    continue;
+                }
+                const int n = ending_args(op);
+                if (n < 0) {
+                    return;
+                }
+                ending.insert(ending.end(), b.begin() + i, b.begin() + args + n);
+                i = args + n;
+            }
+        }
+        // An ending's times, in ticks (60 a second), for a game that plays the line with an envelope: how long the note
+        // is at its full volume, and how long it then fades until it is silent or ended. {0, 0} for an ending that has none.
+        struct Times { uint32_t hold = 0, fade = 0; };
+        Times times(const std::vector<uint8_t>& ending, int volume) {
+            uint32_t tick = 0, hold = 0;
+            bool fading = false;
+            int loops = -1;
+            for (size_t i = 0; i < ending.size();) {
+                const uint8_t op = ending[i] | 0x80;
+                if (op == 0x82) {
+                    loops = loops < 0 ? ending[i + 1] : loops; // the times it goes back
+                    if (loops-- > 0) {
+                        i += (int16_t)(ending[i + 2] << 8 | ending[i + 3]);
+                    }
+                    else {
+                        loops = -1;
+                        i += 4;
+                    }
+                    continue;
+                }
+                uint32_t delay = 0;
+                size_t args = i + 1;
+                if ((ending[i] & 0x80) == 0) {
+                    do {
+                        delay = delay << 7 | (ending[args] & 0x7Fu);
+                    } while ((ending[args++] & 0x80) != 0);
+                }
+                if (op == 0x95) {
+                    if (!fading) {
+                        fading = true;
+                        hold = tick;
+                    }
+                    volume += (int8_t)ending[args];
+                }
+                if (op == 0x91 || op == 0x80 || volume <= 0) {
+                    return { fading ? hold : tick, fading ? tick - hold : 0 };
+                }
+                tick += delay;
+                i = args + ending_args(op);
+            }
+            return {};
+        }
         Script read_script(std::span<const uint8_t> b, size_t at) {
             Script s;
             for (size_t i = at; i + 3 <= b.size() && i < at + 32;) {
                 const uint8_t op = b[i];
+                if ((op & 0x80) == 0 || op == 0x83) {
+                    read_ending(b, i, s);
+                    break;
+                }
                 if (op == 0x93 || op == 0x92) { s.wave = b[i + 1] << 8 | b[i + 2]; i += 3; }
                 else if (op == 0xB5) { s.rate = b[i + 1] << 8 | b[i + 2]; i += 3; }
                 else if (op == 0x90) { s.pitch = (int16_t)(b[i + 1] << 8 | b[i + 2]); i += 3; }
                 else if (op == 0x99) { i += 3; }
                 else if (op == 0x81) { i += 1; } // nothing
-                else if (op == 0x10 && i + 5 <= b.size() && b[i + 1] < 0x80 && b[i + 4] == 0x91) {
-                    s.hold = b[i + 1];
-                    s.pitch = (int16_t)(b[i + 2] << 8 | b[i + 3]);
-                    break;
-                }
                 else if (op == 0x94) { s.volume = b[i + 1]; i += 2; }
                 else if (op == 0x9B) { s.fx = b[i + 1]; i += 2; }
                 else if (op == 0x96) { i += 2; }
@@ -819,7 +925,7 @@ namespace {
             uint32_t rate = 0, pan_volume = 0, type = 0;
             uint8_t volume = 0x7F;
             int16_t pitch = 0; // the note's, in cents
-            uint8_t hold = 0;  // the ticks it is held, 0 to its end
+            std::vector<uint8_t> ending; // its script's (read_ending), empty to play to its samples' end
             std::vector<uint8_t> envelope, book, loop, samples;
         };
         std::vector<Wave> waves;
@@ -867,7 +973,7 @@ namespace {
                     w.mp3_sound = id;
                     w.rate = script.rate > 0 ? (uint32_t)script.rate : be32(rom, entry + 4);
                     w.pitch = script.pitch;
-                    w.hold = script.hold;
+                    w.ending = script.ending;
                     w.pan_volume = be32(rom, entry + 12) & 0xFFFF0000u; // the low half the loader's
                     w.type = be32(rom, wave_table + 8) & 0xFF000000u;   // the type, not the loader's mark after it
                     w.volume = script.volume >= 0 ? (uint8_t)script.volume : 0x7F;
@@ -965,7 +1071,8 @@ namespace {
             }
 
             // The sounds table: MP2's, then a sound of one layer for each line or cry and character, as its own
-            // (a line's Mario's) but for its wave: MP3's, at MP3's rate and pitch, and at the line's volume or MP3's.
+            // (a line's Mario's) but for its wave: MP3's, at MP3's rate and pitch, at the line's volume or MP3's, and
+            // ended as MP3 ends it.
             std::vector<uint8_t> sound_table(rom.begin() + old_sounds, rom.begin() + old_sounds + old_sounds_size);
             struct Own { uint16_t mp2, mp3; int owner; uint8_t waluigi, daisy; };
             std::vector<Own> owns;
@@ -1006,13 +1113,12 @@ namespace {
                     std::vector<uint8_t> bytes = { 0x93, (uint8_t)(wave >> 8), (uint8_t)wave,
                         0xB5, (uint8_t)(w.rate >> 8), (uint8_t)w.rate,
                         0x94, louder != 0 ? louder : w.volume,
-                        0x9B, (uint8_t)(mario.fx >= 0 ? mario.fx : 0x0A) };
-                    if (w.hold != 0) {
-                        bytes.insert(bytes.end(), { 0x10, w.hold, high, low, 0x91, 0x80 });
+                        0x9B, (uint8_t)(mario.fx >= 0 ? mario.fx : 0x0A), 0x90, high, low };
+                    // MP3's own ending: MP2's scripts are the same, and its own lines' cries end the same way.
+                    if (w.ending.empty()) {
+                        bytes.push_back(0x80);
                     }
-                    else {
-                        bytes.insert(bytes.end(), { 0x90, high, low, 0x80 });
-                    }
+                    bytes.insert(bytes.end(), w.ending.begin(), w.ending.end());
                     sound_table.insert(sound_table.end(), bytes.begin(), bytes.end());
                     put_be32(sound_table, at + SCRIPT, script);
                     sounds.push_back({ line.mp2, line.owner, who, at, script });
@@ -8254,6 +8360,8 @@ namespace {
         constexpr int MAIN = 0, TITLE = 1;
         constexpr Table tables[] = { { 0x01832AE0, 0x4AE, 0x1650 }, { 0x01BB8460, 0xA5, 0x4000 } };
         constexpr uint32_t SOUND_SIZE = 16, ENVELOPE_SIZE = 16, WAVE_TABLE_SIZE = 0x18;
+        constexpr uint32_t OUTPUT_RATE = 32000; // MP1's audio's (0x800C18A8)
+        constexpr uint32_t RELEASE = 3;         // an envelope's fade for one of a script's (grow)
         constexpr gpr FX_TABLE = addr(0x800CEA90); // the FX table in the audio heap (func_8000D65C)
         using guest_voices::WALUIGI;
         using guest_voices::EXTRA;
@@ -8355,14 +8463,24 @@ namespace {
                 const guest_voices::Wave& w = *its[k].wave;
                 const uint32_t rate = (uint32_t)std::lround(
                     (w.rate != 0 ? w.rate : 32000) * std::exp2((w.pitch + its[k].voice.pitch) / 1200.0));
-                // As MP1's own: full volume from 100 us in to the wave's end (ADPCM, 16 samples in 9 bytes).
+                // As MP1's own: full volume from 100 us in to the wave's end (ADPCM, 16 samples in 9 bytes), or to
+                // where MP3's script begins to fade it or ends its note, then the fade. An envelope's times are the
+                // wave's at the 32000 Hz MP1 plays at: MP1 divides them by the sound's rate over it. Its fade falls by
+                // the same dB all the way to its end, 90 of them, where MP3's steps are of a volume that counts as its
+                // square: a fade RELEASE times as long is within 3 dB of MP3's for three quarters of it and 30 dB down at
+                // its end.
                 align(table, 16);
                 const uint32_t envelope = (uint32_t)table.size();
                 table.resize(table.size() + ENVELOPE_SIZE);
-                const uint64_t us = (uint64_t)w.samples.size() / 9 * 16 * 1000000 / rate;
+                const guest_voices::Times ending = guest_voices::times(w.ending, w.volume);
+                const auto ticks = [&](uint32_t n) { return (uint64_t)n * 1000000 / 60 * rate / OUTPUT_RATE; };
+                uint64_t full = (uint64_t)w.samples.size() / 9 * 16 * 1000000 / OUTPUT_RATE;
+                if (ending.hold + ending.fade != 0) {
+                    full = std::min(full, ticks(ending.hold));
+                }
                 put_be32(table, envelope, 100);
-                put_be32(table, envelope + 4, (uint32_t)us);
-                put_be32(table, envelope + 8, 100);
+                put_be32(table, envelope + 4, (uint32_t)full);
+                put_be32(table, envelope + 8, (uint32_t)std::max<uint64_t>(100, RELEASE * ticks(ending.fade)));
                 table[envelope + 12] = 0x7F;
                 table[envelope + 13] = 0x7F;
                 const auto same = std::find_if(its.begin(), its.begin() + k, [&](const Its& i) {

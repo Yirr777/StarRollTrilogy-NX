@@ -148,6 +148,12 @@ set(RT64_RDP_DECAL_TOLERANCE ON)
 # RT64_DROP_CPU_WRITTEN_FRAMEBUFFERS on for the same: a framebuffer is dropped once the CPU has changed a quarter of its
 # bytes.
 set(RT64_DROP_CPU_WRITTEN_FRAMEBUFFERS ON)
+# The picture of a line of MP3's text is drawn in strips of 21 rows with a join of two rows between them (the engine's
+# src/hud.cpp), each loaded from the text's own memory. A guest's framebuffer RT64 still keeps there (Face Lift's, once
+# back on the board) is taken for such a join where one of its rows lines up with the text's, and as the join is taller
+# than the one row found, RT64 drops the find and drew the join from an empty texture: a gap across the letters, as in
+# "View Map" by the star (#666). RT64_TILE_COPY_TMEM_FALLBACK draws it from what the game loaded.
+set(RT64_TILE_COPY_TMEM_FALLBACK ON)
 
 function(combined_add_guest)
     set_target_properties(MarioParty3Recompiled PROPERTIES OUTPUT_NAME "${COMBINED_PROGRAM_ID}")
@@ -161,7 +167,8 @@ function(combined_add_guest)
     # src/music_room.cpp: the castle's Sound Room's pages of the guests' songs and sounds. src/bank.cpp: the coin bank.
     # src/minigame_toggles.cpp: the minigames a party draws from, as party setup has them set. src/yoshi.cpp: Yoshi's
     # colours from the coin bank, and src/character_colours.cpp: the other characters', put on them in every file of theirs
-    # the three games unpack. src/updater.cpp: newer releases, and an update to one. src/update_page.cpp: the launcher's button and page for them. src/extra_guests.cpp:
+    # the three games unpack. src/updater.cpp: newer releases, and an update to one. src/update_page.cpp: the launcher's
+    # button and page for them. src/extra_guests.cpp:
     # Party Extras' characters' bodies, and the guests' movements made over for them.
     target_sources(MarioParty3Recompiled PRIVATE "${COMBINED_SOURCE_DIR}/src/combined.cpp"
         "${COMBINED_SOURCE_DIR}/src/boards.cpp" "${COMBINED_SOURCE_DIR}/src/launcher.cpp"

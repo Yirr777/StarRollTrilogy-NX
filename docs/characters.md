@@ -302,7 +302,9 @@ into its audio heap (0x802E0000, 512 KiB, a bank using about a third) by those, 
 - sounds: an offset each from the table, then each sound's layers (a byte of their count, its priority, 6 bytes, then
   8 a layer: flags and its script's offset), then the scripts: 0x93 the wave, 0xB5 its sample rate, 0x94 the volume,
   0x9B, 0x90 the note with its pitch in cents (16 bits, signed), 0x91 the note's end, 0x80 the script's. An op with its
-  bit 7 clear is the same op with a delay in ticks after it: `10 <ticks> <pitch> 91` is a note held that long.
+  bit 7 clear is the same op with a delay in ticks after it: `10 <ticks> <pitch> 91` is a note held that long. 0x81
+  does nothing (a wait, with a delay), 0x95 steps the volume, 0x82 goes back a number of times (a count, then a 16-bit
+  offset) and 0x83 jumps (a 32-bit offset), each from its own place. A tick is a 60th of a second.
 
 src/combined.cpp (guest_voices) grows MP2's bank as its ROM is loaded: the waves table again after the ROM's end, with
 MP3's waves added as new ones, one for each line's sound of Waluigi and Daisy (their samples after the ROM too), and the sounds table with a sound for each
@@ -310,6 +312,11 @@ line's or cry's Waluigi and Daisy that plays it at MP3's rate and pitch, and at 
 quiet for MP2, after MP2's own sounds (none of MP2's numbers moves). MP2 loads the bank
 anew each time it leaves its title and menus (func_80079DB4), so the sounds a stand-in's lines play (a line's sound of
 its slot, and its slot's character's cries) are pointed at those while one plays, at each of MP2's frames, and put back as the minigame ends.
+
+A script says how a sound ends, too, and its wave may be much longer: Daisy's cry (0x28E) is 2.04 s of samples, which
+its script plays at full volume for 20 ticks, fades 4 steps every 2 ticks to nothing and ends after 82, 1.4 s. So
+each of the sounds has MP3's ending after its note, to the script's end (`read_ending`, a jump followed): played to
+the samples' end, Daisy's cry ran on well after MP3's was over (#674). MP2's own cries (0x111) end the same way.
 
 MP2 plays its lines louder than MP3 its own. A script's volume counts as its square, so a line's loudness is its wave's
 (its loudest 0.3 s) + 40 log10(volume / 127) dB: the winner's cheer (0x103) is -10.9 dB on average over MP2's six
@@ -467,13 +474,14 @@ MP3's model in the costume, as on MP2's boards, a copy a slot with that slot's n
 as MP1's ROM loads, and stand in the character's dir at 0x9E and 0x9F while the scene runs (`dress_costume`). The coin
 bank's board outfits (docs/boards.md) go the same way, from MP2's own model of the character in the outfit's colours.
 
-## Yoshi's colours
+## The characters' colours
 
-The coin bank sells ten colours for Yoshi (issue 556, `docs/decisions.md`, 89; the shop is in `docs/menus.md`). The one
+The coin bank sells ten colours for Yoshi (issue 556, `docs/decisions.md`, 89) and five for each of the other seven
+(issue 669, 109); the shop is in `docs/menus.md`. This part is Yoshi's, and how all of them get on; the others' is after it. The one
 put on is his in all three games, in every scene, whatever Costumes in Minigames says. No scene knows of it: each game
 unpacks every file it reads from its ROM in one function (`DecodeData` in MP2 and MP3, `DecodeFile` in MP1), and a patch
-of that (`mp1-patches/yoshi.c` and its fellows) hands the unpacked file to `combined_yoshi_file(file, length)`, which
-recolours what is his where it lies (`combined_yoshi_recolour`, src/yoshi.cpp). A colour put on or taken off counts from
+of that (`mp1-patches/character_colours.c` and its fellows) hands the unpacked file to `combined_character_file(file,
+length)`, which recolours what is his where it lies (`combined_yoshi_recolour`, src/yoshi.cpp). A colour put on or taken off counts from
 the next file read. With none on, nothing is looked at.
 
 - **How a file is known.** A model by the names of his textures (c003...), as in all three games. What has no such name,
@@ -490,6 +498,28 @@ the next file read. With none on, nothing is looked at.
 - **Online** it is the host's, as the costumes are, a line of the files the host sends ("Y 2").
 
 `COMBINED_YOSHI=<n>` in the environment puts one on without buying it, for a look: 0 to 9 in src/yoshi.cpp's order.
+
+### The other seven
+
+`combined_character_recolour` (src/character_colours.cpp) does the others in the same place, and by the same rules: only
+colours change, in every scene of the three games, and online it is the host's ("K 3 2", the character and the colour).
+Yoshi is a skin and shoes; these wear clothes, so a colour is a few pieces each: a cap, a shirt, overalls, shoes and the
+cap's letter; a dress, its trim, brooch, crown and hair; a fur, a tie and its letters (`LOOKS`).
+
+- **A piece** is a span of hues in some places (`WEARS`): Mario's red is his cap on the head's meshes and his shirt on the
+  body's, and Wario's yellow the same. The meshes tell the two apart in a model. A picture has none, so there the
+  character's face does: `src/character_files.h` has where the nose and the chin are in each.
+- **How a file is known.** A model by its textures' names, a picture by a hash of the file (`src/character_files.h`). The
+  models made for Waluigi and Daisy in MP2's and MP1's scenes are known by the names they are given, and so are the
+  dolls, cars, riders and the rest made from their source's.
+- **What stays.** What a minigame gives a character that is no clothes of theirs: vehicles, balls, the suits and boxes
+  they hide in, Chance Time's flat signs. A board outfit is a colour itself, so its model is left alone and the icons
+  and portraits keep the colour, as with Yoshi. Under one of MP2's five what shows of their own clothes is in the colour.
+  The Party Extras characters have looks of their own.
+
+`COMBINED_COLOURS=<a digit a character>` puts them on without buying them: 0 to 4 in the shop's order, MP3's character
+order (Mario, Luigi, Peach, Yoshi, Wario, Donkey Kong, Waluigi, Daisy), `-` for their own. `COMBINED_COLOURS=01234010` with
+`COMBINED_CHARACTERS=6712` and the survey (below) shows them in any guest's minigame.
 
 ## A head on something else, found by its name
 
@@ -661,8 +691,13 @@ as the sound system's start gives up at the first block that does not fit, and M
 (`Table::room`; an array that would take more is left out, with a line in the log). While a stand-in plays, MP1's frames write its IDs in the FX table
 in the audio heap, all its lines' when the main table is loaded and the cheer's when the title's is, where they are still MP1's
 own. Each ID becomes a plain sound, not a script: MP3's wave at the rate that gives MP3's rate and pitch in one, as an
-entry has no pitch (12500 Hz for a voice line). A sound of the body has MP3's volume where MP1's is a script, which has
-none in its entry. The minigame's end puts MP1's entries back.
+entry has no pitch (12500 Hz for a voice line). A sound of the body has MP3's volume where MP1's is a script, which
+has none in its entry. MP3's ending (MP2's voices above) becomes the sound's volume envelope: its decay time lasts to
+where the script begins its fade or ends the note, and its release time is three times the fade's length. (libaudio's
+release falls evenly in dB, 90 of them by its end, and a script's volume counts as its square: at three times the
+length the two are within 3 dB for three quarters of the fade, and the release is 30 dB down when MP3's is silent.) An
+envelope's times are in microseconds at MP1's 32000 Hz output, and libaudio divides them by the rate the sound plays
+at over that, so each is written multiplied by it. The minigame's end puts MP1's entries back.
 
 A test of the body's sounds, in MP2: `COMBINED_CHARACTERS=6712` (Waluigi in Mario's slot, Daisy in Yoshi's) and the
 survey with the event `0x4D500215`, a 1 vs 3 (Shock, Drop or Roll), and the jump button. The ratio a sound plays at is
