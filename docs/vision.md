@@ -37,6 +37,11 @@ see differently, is at the end (To be settled).
   picture, the sound, the controls, and what only skips a wait (109).
 - What is bought is put on and taken off in one place, the castle's computer, so that setting up a party gets no extra
   step (82, 89).
+- What fits in a menu the game already has goes there, at least once it is tested, not on a screen of its own: a longer
+  party is more choices on the clock where the turns are chosen
+  ([#488](https://github.com/n64hub/mario-party-trinity-recomp/issues/488)).
+- Options that belong together are kept together, in a group or on a page of their own, such as all that make play
+  quicker.
 - No two options do the same thing, one that needs another is greyed out while that is off, and a plain fix gets none.
 
 ## The picture
@@ -124,6 +129,11 @@ see differently, is at the end (To be settled).
   changed boards are looked at after that.
 - The extras that shape a party get a page of their own at the party's setup, in place of one switch in the settings,
   once they are tested and solid. What has proven itself may stay there or move to where it fits best (109).
+- What is new says Experimental until it is well tested (108), not for a set number of releases: several can come out in
+  a day. Some things need more testing than others, and some hardly any, such as more turns to choose from. There is also
+  more time to test in some weeks than in others.
+- The number of things that are Experimental at one time stays small: what is there gets tested, and loses the label as
+  soon as it has earned it.
 - Boards made with PartyPlanner64 are welcome, though not first in line (8).
 - A crash or a freeze doesn't wait for polish.
 - A wish waits until somebody asks for it in an issue. For a large addition few would use, a pull request is welcome.
@@ -185,9 +195,11 @@ What each has said so far, as far as it is written down. If it is put wrongly he
     ([#579](https://github.com/n64hub/mario-party-trinity-recomp/issues/579)). To clintosfan, one that skips a wait is
     welcome when it can't slow the game down ([#488](https://github.com/n64hub/mario-party-trinity-recomp/issues/488)).
     amazingalek would first look for one choice that is good for everybody (93). Where is the line?
-14. **When a new character is well tested.** Who says so? Some can already be played in Mario Party 3's own recomp with
-    Party Extras on, so it also has to be said what those players keep.
-    clintosfan would show a character's square only once it is earned ([Mario Party 3's
+14. **When something new is well tested.** Who says so, and what does it take? nreezs suggests that it has been played
+    online by real people and has no open bugs ([Mario Party 3's
+    #568](https://github.com/n64hub/mario-party-3-recomp/pull/568#issuecomment-8160682623)). Some new characters can
+    already be played in Mario Party 3's own recomp with Party Extras on, so it also has to be said what those players
+    keep. clintosfan would show a character's square only once it is earned ([Mario Party 3's
     #565](https://github.com/n64hub/mario-party-3-recomp/pull/565#issuecomment-8136705283)).
 15. **Computers' coins.** All of them go into the bank, like the players' (76), which amazingalek chose. clintosfan would
     pay in all of the players' coins and a smaller share of the computers', so that somebody playing alone isn't at it
