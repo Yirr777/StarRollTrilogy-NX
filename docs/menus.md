@@ -40,7 +40,7 @@ has come up in a party.
   from a minigame; with no book open on that page it opens at its first page with one, as on a new save, where the
   ??? shelf has only Driver's Ed's. The guests' lists are mp3-patches/roulette.c's pools (MP2's six kinds, MP1's 4P, 1 vs 3 and
   2 vs 2, and its 1-player ones on the Item shelf), so the roulette and the room show the same names. MP3's grey ??? shelf
-  (kind 7, its three secrets) has the guests' secrets (decision 111), which are the ends of their Item lists
+  (kind 7, its three secrets) has the guests' secrets (decision 112), which are the ends of their Item lists
   (`guest_pool`, `MP2_SECRET`, `MP1_SECRET`) and not on the Item shelf: Driver's Ed's five courses on two pages, and Bumper
   Ball Maze 1-3 on one. An Item minigame of MP3's stands in for them (`stand_in`). Driver's Ed's courses are five the
   roulette never draws (`mp2_room_pool`): MP2's 0x39, one player, a type of its own (5) that MP2 plays from its
