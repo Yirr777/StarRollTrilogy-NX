@@ -1,0 +1,1 @@
+- **DK's Jungle Adventure: the first item shop stands clear of the star's Toad.** With Item Shop on, the shop on the bottom path opened over the Toad of the star beside it. It now stands two spaces further on, between that Toad and Koopa.
