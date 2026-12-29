@@ -148,6 +148,12 @@ set(RT64_RDP_DECAL_TOLERANCE ON)
 # RT64_DROP_CPU_WRITTEN_FRAMEBUFFERS on for the same: a framebuffer is dropped once the CPU has changed a quarter of its
 # bytes.
 set(RT64_DROP_CPU_WRITTEN_FRAMEBUFFERS ON)
+# The picture of a line of MP3's text is drawn in strips of 21 rows with a join of two rows between them (the engine's
+# src/hud.cpp), each loaded from the text's own memory. A guest's framebuffer RT64 still keeps there (Face Lift's, once
+# back on the board) is taken for such a join where one of its rows lines up with the text's, and as the join is taller
+# than the one row found, RT64 drops the find and drew the join from an empty texture: a gap across the letters, as in
+# "View Map" by the star (#666). RT64_TILE_COPY_TMEM_FALLBACK draws it from what the game loaded.
+set(RT64_TILE_COPY_TMEM_FALLBACK ON)
 
 function(combined_add_guest)
     set_target_properties(MarioParty3Recompiled PROPERTIES OUTPUT_NAME "${COMBINED_PROGRAM_ID}")
