@@ -8,6 +8,6 @@ void combined_panel_item(unsigned char* rdram, void* ctx) { (void)rdram; (void)c
 void combined_item_used(unsigned char* rdram, void* ctx) { (void)rdram; (void)ctx; }
 void combined_battle_space(unsigned char* rdram, void* ctx) { (void)rdram; (void)ctx; }
 void combined_stand_in(unsigned char* rdram, void* ctx) { (void)rdram; (void)ctx; }
-void combined_yoshi_file(unsigned char* rdram, void* ctx) { (void)rdram; (void)ctx; }
+void combined_character_file(unsigned char* rdram, void* ctx) { (void)rdram; (void)ctx; }
 void combined_backdrop_tile(unsigned char* rdram, void* ctx) { (void)rdram; (void)ctx; }
 void combined_bank_special_scene(unsigned char* rdram, void* ctx) { (void)rdram; (void)ctx; }

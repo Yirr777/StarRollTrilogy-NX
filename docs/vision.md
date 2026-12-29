@@ -166,8 +166,8 @@ somebody leans another way, and work that depends on a point asks first. A numbe
    (82, 84). A story finished as Daisy or Waluigi isn't kept (75).
 9. **More to do alone has waited.** Guest minigames in Mario Party 3's other minigame modes are "low priority, maybe
    after launch" (47), written before this page put more weight there.
-10. **Players can't bring their unlocks online.** Room, costume, Yoshi's colour and special bank are the host's (46, 82,
-    89, 99), and Costumes in Minigames has to be the same for everybody in a match (46).
+10. **Players can't bring their unlocks online.** Room, costume, the characters' colours and special bank are the host's
+    (46, 82, 89, 99, 111), and Costumes in Minigames has to be the same for everybody in a match (46).
 11. **Much is new at once.** Item shops, Battle Spaces, the bank and the choice of minigames came within days, and need
     whole boards played with them on ([#546](https://github.com/n64hub/mario-party-trinity-recomp/issues/546)). That
     comes before more is added.

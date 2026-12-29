@@ -1,5 +1,5 @@
-// The coin bank's costumes and Yoshi's colour, its special bank, and what it held (src/bank.cpp), for the boards, for its
-// scene and for an online match's files.
+// The coin bank's costumes and the characters' colours, its special bank, and what it held (src/bank.cpp), for the
+// boards, for its scene and for an online match's files.
 
 #pragma once
 
@@ -9,8 +9,9 @@ namespace combined_bank {
     // The bought costume MP3's character `chr` (0 to 7) wears on every board, in board_costume's numbers
     // (src/boards.cpp), the host's in an online match; -1 none.
     int worn(int chr);
-    // The bought colour Yoshi has (src/yoshi.h), the host's in an online match; -1 his own green.
-    int yoshi();
+    // The bought colour MP3's character `chr` (0 to 7) has, the host's in an online match; -1 their own. Yoshi's are
+    // src/yoshi.h's, the others' src/character_colours.h's.
+    int colour(int chr);
     // To choose on MP3's character select, by its L, R and Z, and Start for the whole party's outfit (lib/mario-party-3-recomp's character_mods.h).
     void offer_looks();
     // The special banks, in the order they are sold in: MP1's Lucky Box and Casino Box, and the program's two.

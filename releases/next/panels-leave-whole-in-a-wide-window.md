@@ -1,1 +1,0 @@
-- **The four players' panels leave whole before a minigame.** In a wide window they were cut off mid-picture for a moment as they flew out after VS, at the edges of the old 4:3 screen. Now each one goes out past the window's side in one piece.

@@ -99,7 +99,7 @@ board's Last 5 Turns played in MP2 (Last 5 Turns, below). 0x8F000FA4 is `combine
 minigame left the player, which the board, back, pays where it gives an Item minigame's item (`mp3-patches/items.c`). 0x8F000F80, 0x8F000F84,
 0x8F000F8C, 0x8F000FAC, 0x8F000FB0 and 0x8F000FC4 are the Mini-Game Room's, 0x8F000FB4 and 0x8F000FB8 the guest boards' records' and
 0x8F000FC0 the castle's Sound Room's, 0x8F000FC8, 0x8F000FCC, 0x8F000FD0, 0x8F000FD8, 0x8F000FEC, 0x8F000FF0, 0x8F000FF8,
-0x8F000FFC, 0x8F001008, 0x8F00100C and 0x8F001010 the coin bank's, 0x8F000FF4 Yoshi's colours' (`docs/characters.md`), and
+0x8F000FFC, 0x8F001008, 0x8F00100C and 0x8F001010 the coin bank's, 0x8F000FF4 the characters' colours' (`docs/characters.md`), and
 0x8F000FD4 and 0x8F000FDC party setup's choice of minigames' (`docs/menus.md`). 0x8F000FE0 is the engine's
 `recomp_hud_sprite_nudge` (`mp3-patches/minigame_toggles.c`). 0x8F001000 is `combined_rom_read(dst, src, size)`, the
 sound driver's ROM read (`mp3-patches/end_music.c`; The party's end, below).
@@ -771,9 +771,10 @@ sound driver's ROM read (`mp3-patches/end_music.c`; The party's end, below).
   (mp3-patches/boards.c) stands the players' own piece models there when any of the four wears a costume, all four alike,
   at scale 1, where they are as large as their pictures (within 5%). With no costume on, and in the Bowser Suit, MP3's
   pictures stay, Yoshi's in his colour.
-- **Yoshi's colour** (`docs/characters.md`) goes with these. In one of MP2's five he has the costume on over his skin in
-  that colour. A board outfit colours his skin itself, so its model is left as it is (src/yoshi.cpp knows it by the
-  names `combined_outfit` gave its textures), while his icons and portraits keep his colour.
+- **A character's colour** (`docs/characters.md`) goes with these. In one of MP2's five Yoshi has the costume on over his
+  skin in that colour, and the others over what shows of their own clothes. A board outfit is colours itself, so its model
+  is left as it is (src/yoshi.cpp and src/character_colours.cpp know it by the names `combined_outfit` gave its
+  textures), while the icons and portraits keep the character's colour.
 - **Portraits.** A board window shows MP2's speaker's portrait: the event passes the speaker number MP2's code passes
   (`wl_say(WL_STATION_SPEAKER, …)`), and `wl_window` reads that speaker's data number from MP2's portrait table
   (`MP2_PORTRAITS`, 0xCE798 in its ROM, laid out as MP3's `D_800A25D0_main`). It makes MP3's window for MP3's speaker 0,
