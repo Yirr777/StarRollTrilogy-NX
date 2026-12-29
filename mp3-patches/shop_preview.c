@@ -74,6 +74,21 @@ extern s16 D_800D10F2_main; // the front sprites' hook
 #define FEET 14 // from its lower edge
 #define MODEL_SCALE 5.0f
 
+// How each fills the box: its size, and the middle of what it takes up as it turns, in the screen's pixels to its left
+// and ahead of where it stands. Waluigi's arms and Peach's dress would be over the rim, turned about their own feet.
+static const struct {
+    f32 size, left, ahead;
+} fits[CHARACTERS] = {
+    { 1.0f, 0.0f, 0.0f },   // Mario
+    { 1.0f, 0.0f, 0.0f },   // Luigi
+    { 1.0f, 0.0f, -8.0f },  // Peach
+    { 1.0f, 0.0f, 0.0f },   // Yoshi
+    { 0.86f, 0.0f, 0.0f },  // Wario
+    { 0.92f, 0.0f, 0.0f },  // Donkey Kong
+    { 0.79f, 4.0f, 7.0f },  // Waluigi
+    { 1.0f, 0.0f, 0.0f },   // Daisy
+};
+
 #define FRAMES 30 // the castle's a second
 #define TURN (360.0f / (3 * FRAMES))
 #define WORN_FOR (6 * FRAMES)
@@ -330,9 +345,12 @@ static void preview_run(void) {
             break;
         }
         if (model >= 0) {
-            scale = MODEL_SCALE * *(const f32*)&MODEL_ROW(chr)[4] * opened / OPEN_STEPS;
+            const f32 size = fits[chr].size * opened / OPEN_STEPS;
+
+            scale = MODEL_SCALE * *(const f32*)&MODEL_ROW(chr)[4] * size;
             Hu3DModelScaleSet(model, scale, scale, scale);
-            Hu3DModelPosSet(model, (BOX_X - 160) * UNIT,
+            Hu3DModelPosSet(model,
+                (BOX_X - 160 - (fits[chr].left * cosdf(angle) + fits[chr].ahead * sindf(angle)) * size) * UNIT,
                 (120 - BOX_Y - (BOX_H / 2 - FEET) * opened / (f32)OPEN_STEPS) * UNIT, 0.0f);
             Hu3DModelRotSet(model, 0.0f, angle, 0.0f);
             angle += TURN;
