@@ -1129,9 +1129,10 @@ namespace {
                 }
             }
         }
+        // A face's texture, a blink's, is of the model whose face it is put on.
         const auto turn = [&](const Rgb& c, size_t i) {
             const Mine m = i < mine.size() ? mine[i] : Mine{};
-            return m.who < 0 ? c : worn(c, DRAWN[m.who], LOOKS[m.who][colours[m.who]], m.place);
+            return m.who < 0 ? c : worn(c, (m.place == FACE ? WEARS : DRAWN)[m.who], LOOKS[m.who][colours[m.who]], m.place);
         };
         if (bits == 16) {
             for (size_t i = 0; i < pixels; i++) {
