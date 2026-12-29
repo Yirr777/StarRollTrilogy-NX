@@ -312,6 +312,8 @@ static const Mp2Minigame mp1_2v2[] = {
     { 0x31, "\x0B" "Deep Sea Divers", TRUE },
 };
 
+// In ID order but for Bumper Ball Maze 2 and 3, which follow 1 (their IDs have others between), as the Mini-Game Room and
+// the choice of minigames list them.
 static const Mp2Minigame mp1_item[] = {
     { 0x00, "\x0BMemory Match", TRUE },
     { 0x02, "\x0BSlot Machine", TRUE },
@@ -322,10 +324,10 @@ static const Mp2Minigame mp1_item[] = {
     { 0x12, "\x0BGround Pound", TRUE },
     { 0x19, "\x0BTeetering Towers", FALSE },
     { 0x1B, "\x0B" "Bumper Ball Maze 1", FALSE },
-    { 0x20, "\x0BKnock Block Tower", FALSE },
     { 0x24, "\x0B" "Bumper Ball Maze 2", FALSE },
-    { 0x29, "\x0BLimbo Dance", FALSE },
     { 0x35, "\x0B" "Bumper Ball Maze 3", FALSE },
+    { 0x20, "\x0BKnock Block Tower", FALSE },
+    { 0x29, "\x0BLimbo Dance", FALSE },
 };
 
 // MP1's Bumper Ball Maze 1-3 (its overlay 0x34) has no computer play: it never reads whether its player is the
