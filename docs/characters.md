@@ -474,13 +474,14 @@ MP3's model in the costume, as on MP2's boards, a copy a slot with that slot's n
 as MP1's ROM loads, and stand in the character's dir at 0x9E and 0x9F while the scene runs (`dress_costume`). The coin
 bank's board outfits (docs/boards.md) go the same way, from MP2's own model of the character in the outfit's colours.
 
-## Yoshi's colours
+## The characters' colours
 
-The coin bank sells ten colours for Yoshi (issue 556, `docs/decisions.md`, 89; the shop is in `docs/menus.md`). The one
+The coin bank sells ten colours for Yoshi (issue 556, `docs/decisions.md`, 89) and five for each of the other seven
+(issue 669, 109); the shop is in `docs/menus.md`. This part is Yoshi's, and how all of them get on; the others' is after it. The one
 put on is his in all three games, in every scene, whatever Costumes in Minigames says. No scene knows of it: each game
 unpacks every file it reads from its ROM in one function (`DecodeData` in MP2 and MP3, `DecodeFile` in MP1), and a patch
-of that (`mp1-patches/yoshi.c` and its fellows) hands the unpacked file to `combined_yoshi_file(file, length)`, which
-recolours what is his where it lies (`combined_yoshi_recolour`, src/yoshi.cpp). A colour put on or taken off counts from
+of that (`mp1-patches/character_colours.c` and its fellows) hands the unpacked file to `combined_character_file(file,
+length)`, which recolours what is his where it lies (`combined_yoshi_recolour`, src/yoshi.cpp). A colour put on or taken off counts from
 the next file read. With none on, nothing is looked at.
 
 - **How a file is known.** A model by the names of his textures (c003...), as in all three games. What has no such name,
@@ -497,6 +498,28 @@ the next file read. With none on, nothing is looked at.
 - **Online** it is the host's, as the costumes are, a line of the files the host sends ("Y 2").
 
 `COMBINED_YOSHI=<n>` in the environment puts one on without buying it, for a look: 0 to 9 in src/yoshi.cpp's order.
+
+### The other seven
+
+`combined_character_recolour` (src/character_colours.cpp) does the others in the same place, and by the same rules: only
+colours change, in every scene of the three games, and online it is the host's ("K 3 2", the character and the colour).
+Yoshi is a skin and shoes; these wear clothes, so a colour is a few pieces each: a cap, a shirt, overalls, shoes and the
+cap's letter; a dress, its trim, brooch, crown and hair; a fur, a tie and its letters (`LOOKS`).
+
+- **A piece** is a span of hues in some places (`WEARS`): Mario's red is his cap on the head's meshes and his shirt on the
+  body's, and Wario's yellow the same. The meshes tell the two apart in a model. A picture has none, so there the
+  character's face does: `src/character_files.h` has where the nose and the chin are in each.
+- **How a file is known.** A model by its textures' names, a picture by a hash of the file (`src/character_files.h`). The
+  models made for Waluigi and Daisy in MP2's and MP1's scenes are known by the names they are given, and so are the
+  dolls, cars, riders and the rest made from their source's.
+- **What stays.** What a minigame gives a character that is no clothes of theirs: vehicles, balls, the suits and boxes
+  they hide in, Chance Time's flat signs. A board outfit is a colour itself, so its model is left alone and the icons
+  and portraits keep the colour, as with Yoshi. Under one of MP2's five what shows of their own clothes is in the colour.
+  The Party Extras characters have looks of their own.
+
+`COMBINED_COLOURS=<a digit a character>` puts them on without buying them: 0 to 4 in the shop's order, MP3's character
+order (Mario, Luigi, Peach, Yoshi, Wario, Donkey Kong, Waluigi, Daisy), `-` for their own. `COMBINED_COLOURS=01234010` with
+`COMBINED_CHARACTERS=6712` and the survey (below) shows them in any guest's minigame.
 
 ## A head on something else, found by its name
 

@@ -1,5 +1,5 @@
-// The coin bank's costumes and the characters' colours, its special bank, and what it held (src/bank.cpp), for the boards, for its
-// scene and for an online match's files.
+// The coin bank's costumes and the characters' colours, its special bank, and what it held (src/bank.cpp), for the
+// boards, for its scene and for an online match's files.
 
 #pragma once
 

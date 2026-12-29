@@ -18,8 +18,8 @@
 // In an online match every player's own bank gets the party's coins, as the minigames that come up go in every player's
 // own list, but nothing is sold for the rest of the run: the room goes by the host's list then (src/combined.cpp's
 // own_files_online), the same on every PC, and a bank is not. The costumes worn there are the host's ("C 3 2" among the
-// files it sends, a character's each), and so are the characters' colours ("K 3 2") and the special bank ("S 1"), so that every PC
-// has the same models and the same scene.
+// files it sends, a character's each), and so are the characters' colours ("K 3 2") and the special bank ("S 1"), so
+// that every PC has the same models and the same scene.
 //
 // Rewind and save states put it back with the games, and the played list with it (src/combined.cpp): a party taken back
 // and played on again pays in once, and a minigame's coins never come back with it left open.

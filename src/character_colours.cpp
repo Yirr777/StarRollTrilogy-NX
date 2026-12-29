@@ -334,6 +334,8 @@ namespace {
         bool face = false;
         bool ring = false; // their face in a bubble, whose ring isn't theirs
         bool skirt = false; // Peach's at a middle distance, dark with light scallops, where her dress is light with dark ones
+        int nose = 0; // a whole picture of them, on a board: the row their cap ends at, and the one below which
+        int feet = 0; // red is Mario's shoes, not his shirt
     };
     Owner owner_of(std::string_view name) {
         if (name.ends_with("_DEF")) {
@@ -365,6 +367,14 @@ namespace {
         for (const auto& k : known) {
             if (k.whole ? name == k.name : starts(k.name)) {
                 return { k.who, k.face, k.name.starts_with("111_") };
+            }
+        }
+        // Archer-ival's target boards: each running, on wood.
+        static constexpr struct { std::string_view name; int who, nose, feet = 48; } boards[] = { { "mato_m", MARIO, 17, 27 },
+            { "mato_l", LUIGI, 14 }, { "mato_p", PEACH, 16 }, { "mato_w", WARIO, 16 }, { "mato_d", DK, 16 } };
+        for (const auto& b : boards) {
+            if (name == b.name) {
+                return { b.who, false, false, false, b.nose, b.feet };
             }
         }
         // Pictures of them in a minigame or on a board, <what>_<name> or <name><number>.
@@ -768,11 +778,15 @@ namespace {
                     return c;
                 }
                 // A texel only the head shows is the head's; one nothing shows is no matter.
-                const uint16_t place = t.owner.face ? FACE : t.on[i] == HEAD ? HEAD
+                const uint16_t place = t.owner.face ? FACE
+                    : t.owner.nose != 0 ? (i / t.w < (size_t)t.owner.nose ? HEAD_PICTURE : BODY_PICTURE) : t.on[i] == HEAD ? HEAD
                     : t.on[i] == HANDS ? HANDS : t.on[i] == 0 ? HEAD | BODY : BODY;
                 Look look = LOOKS[t.owner.who][colours[t.owner.who]];
                 if (t.owner.skirt) {
                     std::swap(look[DRESS], look[TRIM]);
+                }
+                if (t.owner.nose != 0 && i / t.w >= (size_t)t.owner.feet) {
+                    look[SHIRT] = OWN;
                 }
                 return worn(c, t.owner.who, look, place);
             }) || changed;
