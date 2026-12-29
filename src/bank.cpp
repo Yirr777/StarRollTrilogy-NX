@@ -329,9 +329,15 @@ void combined_bank::offer_looks() {
         looks_paint, looks_party_outfits, looks_party_outfit, looks_party_wear, looks_party_outfit_name });
 }
 
+// The colour a character has in the files read just now for the shop's preview (combined_shop_colour), nobody else's.
+static int preview_chr = -1, preview_colour = 0;
+
 int combined_bank::colour(int chr) {
     if (chr < 0 || chr >= CHARACTERS) {
         return -1;
+    }
+    if (chr == preview_chr) {
+        return preview_colour;
     }
     // For a test, colours whatever the bank has: Yoshi's number, or each character's digit in turn, '-' for their own.
     static const char* yoshis = std::getenv("COMBINED_YOSHI");
@@ -509,6 +515,16 @@ extern "C" void combined_bank_costume(uint8_t* rdram, recomp_context* ctx) {
     fprintf(stderr, "[combined] the coin bank: costume %d %s, %d coins left\n", costume,
         !bought ? "bought and put on" : off ? "taken off" : "put on", after.coins);
     ctx->r2 = 1;
+}
+
+// combined_shop_colour(chr, colour): the files read from here on have that colour on the character, bought or not, until
+// it is taken off again with chr -1 (mp3-patches/shop_preview.c).
+extern "C" void combined_shop_colour(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    const int chr = (int32_t)ctx->r4, colour = (int32_t)ctx->r5;
+    const bool there = chr >= 0 && chr < CHARACTERS && colour >= 0 && colour < colours_of(chr);
+    preview_chr = there ? chr : -1;
+    preview_colour = there ? colour : 0;
 }
 
 // combined_bank_colours(chr): that character's colours bought, a bit each, and from bit 20 the one put on + 1, 0 their

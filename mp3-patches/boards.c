@@ -375,8 +375,8 @@ static u32 rom_word(u32 rom) {
     return buf[0];
 }
 
-// A file of the guest's file system, decoded as DataDecode does MP3's.
-static void* guest_file(u32 fs, s32 dir, s32 file) {
+// A file of the guest's file system, decoded as DataDecode does MP3's (mp3-patches/shop_preview.c's costumes too).
+void* guest_file(u32 fs, s32 dir, s32 file) {
     u32 buf[4] __attribute__((aligned(8)));
     u32 table = fs + rom_word(fs + 4 + dir * 4);
     u32 at = table + rom_word(table + 4 + file * 4);

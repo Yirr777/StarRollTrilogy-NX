@@ -1,0 +1,1 @@
+- **See what you buy at the coin bank.** Beside the costumes, board outfits and colours for sale stands the character wearing what the glove is on, turning around slowly. A costume is shown on all eight characters, one after the other. Suggested by EmotionalDaisy ([#676](https://github.com/n64hub/mario-party-trinity-recomp/issues/676)).
