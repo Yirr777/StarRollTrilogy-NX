@@ -31,6 +31,10 @@ std::vector<uint8_t> combined_mp1_costume(const std::vector<uint8_t>& mp1_model,
 // Canyon, 2 Bowser Land, 3 Chilly Waters, 4 Creepy Cavern. The same shapes in other colours. Empty if it is not as
 // expected.
 std::vector<uint8_t> combined_outfit(const std::vector<uint8_t>& model, int character, int outfit);
+// The colours (RGB) of what that character wears in it, 0xFFFFFFFF for a piece that keeps its own: a man's hat, shirt and
+// overalls; Peach's dress, its trim and her sleeves; Yoshi's skin and shoes; DK's fur and tie; Daisy's dress.
+constexpr uint32_t COMBINED_OUTFIT_OWN = 0xFFFFFFFF;
+std::array<uint32_t, 3> combined_outfit_colours(int character, int outfit);
 // A picture (decoded) one of the games puts on that character's face, in the outfit's colours; empty if the outfit
 // changes nothing on it (only Yoshi's skin and DK's fur are on their faces).
 std::vector<uint8_t> combined_outfit_face(const std::vector<uint8_t>& picture, int character, int outfit);

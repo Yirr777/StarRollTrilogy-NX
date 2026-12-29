@@ -7,8 +7,8 @@
 namespace yoshi_files {
     constexpr uint16_t NO_REDS = 0xFFFF;
 
-    // A picture that shows him and no other character. `reds_from`: the row from which its reds are his shoes, saddle and
-    // spines, and not his tongue. `thing`: a thing in his colour (its greens go further from his skin's). Left to bottom:
+    // A picture that shows him and no other character. `reds_from`: the row from which its reds are his shoes, and not
+    // his tongue. `thing`: a thing in his colour (its greens go further from his skin's). Left to bottom:
     // the part of it that is his, where others are in it too.
     struct Picture { uint32_t size, hash; uint16_t reds_from; bool thing; uint16_t left, top, right, bottom; };
     constexpr Picture PICTURES[] = {
@@ -162,19 +162,19 @@ namespace yoshi_files {
     };
 
     // Things of his: his car, his balloon.
-    struct Model { uint32_t size, hash; bool reds; };
+    struct Model { uint32_t size, hash; };
     constexpr Model MODELS[] = {
-        { 0x085EC, 0xE5BA9D25, false }, // MP1 36/05, MP2 20/05
-        { 0x0778E, 0xA7C578AB, false }, // MP1 39/03
-        { 0x01A96, 0xF492EADA, false }, // MP2 1E/0E
-        { 0x01182, 0x003091F3, false }, // MP2 1E/15
-        { 0x0279E, 0x6C546C88, false }, // MP2 27/03
-        { 0x00D48, 0x54C3ED5E, false }, // MP2 32/0F
-        { 0x0212C, 0xBA8F92CE, false }, // MP2 40/03
-        { 0x00C82, 0xDD3140EB, false }, // MP2 41/24
-        { 0x0180C, 0x48D0EB5D, false }, // MP2 42/03
-        { 0x0072C, 0xF96768C7, false }, // MP2 4A/21
-        { 0x0072C, 0x3DCAA9DA, false }, // MP2 4A/2D
-        { 0x018FA, 0x39BE5D5F, false }, // MP2 4C/06
+        { 0x085EC, 0xE5BA9D25 }, // MP1 36/05, MP2 20/05
+        { 0x0778E, 0xA7C578AB }, // MP1 39/03
+        { 0x01A96, 0xF492EADA }, // MP2 1E/0E
+        { 0x01182, 0x003091F3 }, // MP2 1E/15
+        { 0x0279E, 0x6C546C88 }, // MP2 27/03
+        { 0x00D48, 0x54C3ED5E }, // MP2 32/0F
+        { 0x0212C, 0xBA8F92CE }, // MP2 40/03
+        { 0x00C82, 0xDD3140EB }, // MP2 41/24
+        { 0x0180C, 0x48D0EB5D }, // MP2 42/03
+        { 0x0072C, 0xF96768C7 }, // MP2 4A/21
+        { 0x0072C, 0x3DCAA9DA }, // MP2 4A/2D
+        { 0x018FA, 0x39BE5D5F }, // MP2 4C/06
     };
 }

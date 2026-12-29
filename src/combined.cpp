@@ -10724,6 +10724,8 @@ extern "C" void combined_bomb_walk_test(uint8_t* rdram, recomp_context* ctx) {
 static bool own_files_online = false;
 bool combined_room_online() { return own_files_online; }
 
+uint8_t* combined_mp3_parked() { return recomp::slots::parked_rdram(0); }
+
 namespace records {
     struct Game {
         gpr at;
