@@ -1,5 +1,5 @@
 diff --git a/recompui/include/recompui/renderer.h b/recompui/include/recompui/renderer.h
-index 87ea7a5..d281970 100644
+index a7422cd..25d8397 100644
 --- a/recompui/include/recompui/renderer.h
 +++ b/recompui/include/recompui/renderer.h
 @@ -29,6 +29,7 @@ namespace recompui {
@@ -11,10 +11,19 @@ index 87ea7a5..d281970 100644
              // RT64 builds what the game's boot draws with before the game starts (RT64::Application::prepareForGame()).
              void prepare_for_game() override;
 diff --git a/recompui/src/renderer/rt64_render_context.cpp b/recompui/src/renderer/rt64_render_context.cpp
-index 9247f26..d793b50 100644
+index 4b1008b..2926b8b 100644
 --- a/recompui/src/renderer/rt64_render_context.cpp
 +++ b/recompui/src/renderer/rt64_render_context.cpp
-@@ -22,7 +22,8 @@ using namespace recompui;
+@@ -2,6 +2,8 @@
+ #include <cstring>
+ #include <variant>
+ #include <algorithm>
++#include <unordered_map>
++#include <vector>
+ 
+ #include "hle/rt64_application.h"
+ #include "rt64_render_hooks.h"
+@@ -22,7 +24,8 @@ using namespace recompui;
  static RT64::UserConfiguration::Antialiasing device_max_msaa = RT64::UserConfiguration::Antialiasing::None;
  static bool sample_positions_supported = false;
  static bool high_precision_fb_enabled = false;
@@ -24,23 +33,88 @@ index 9247f26..d793b50 100644
  static bool render_to_ram_late = false;
  static bool render_to_ram_late_depth_only = false;
  // Set by a game's option on the UI's thread, read before each display list on the renderer's.
-@@ -389,6 +390,7 @@ renderer::RT64Context::~RT64Context() = default;
+@@ -390,8 +393,45 @@ renderer::RT64Context::RT64Context(uint8_t* rdram, ultramodern::renderer::Window
  
+ renderer::RT64Context::~RT64Context() = default;
+ 
++// What RDRAM held of each framebuffer dropped at a switch of games (rdram_replaced()): its bytes and their hash.
++struct ReplacedFramebuffer {
++    uint32_t bytes;
++    uint64_t hash;
++};
++static std::unordered_map<uint32_t, ReplacedFramebuffer> replaced_framebuffers;
++
++// After each display list.
++static void keep_framebuffer_records(RT64::State &state, const uint8_t *rdram) {
++    for (auto it = replaced_framebuffers.begin(); it != replaced_framebuffers.end();) {
++        RT64::Framebuffer *framebuffer = state.framebufferManager.find(it->first);
++        if ((framebuffer == nullptr) || (framebuffer->RAMBytes == 0)) {
++            it++;
++            continue;
++        }
++
++        if ((framebuffer->RAMHash == 0) && (framebuffer->RAMBytes == it->second.bytes)) {
++            framebuffer->RAMHash = it->second.hash;
++        }
++
++        it = replaced_framebuffers.erase(it);
++    }
++
++    // A display list drawn with render to RAM empties the record of what RDRAM held of each framebuffer as it was drawn,
++    // which RT64 finds one the CPU has written over by. src/room_books.cpp has a few drawn so in the middle of a game, and
++    // a framebuffer not drawn into since was then never dropped. The first list without it has compared all of RDRAM as
++    // it started, so the record is taken again from here.
++    if (!render_to_ram) {
++        for (auto &[address, framebuffer] : state.framebufferManager.framebuffers) {
++            if (framebuffer.drawnRAM.empty() && (framebuffer.RAMBytes > 0)) {
++                framebuffer.drawnRAM.assign(rdram + framebuffer.addressStart, rdram + framebuffer.addressStart + framebuffer.RAMBytes);
++            }
++        }
++    }
++}
++
  void renderer::RT64Context::send_dl(const OSTask* task) {
      check_texture_pack_actions();
 +    app->emulatorConfig.framebuffer.renderToRAM = render_to_ram;
      if (app->enhancementConfig.presentation.newestFrameFirst != newest_frame_first) {
          app->enhancementConfig.presentation.newestFrameFirst = newest_frame_first;
          app->updateEnhancementConfig();
-@@ -437,6 +439,13 @@ void renderer::RT64Context::update_screen() {
+@@ -417,6 +457,7 @@ void renderer::RT64Context::send_dl(const OSTask* task) {
+ #if defined(__EMSCRIPTEN__)
+     sending_game_dl = false;
+ #endif
++    keep_framebuffer_records(*app->state, app->core.RDRAM);
+     ultramodern::displaylist_read();
+ }
+ 
+@@ -442,6 +483,32 @@ void renderer::RT64Context::update_screen() {
      app->updateScreen();
  }
  
 +void renderer::RT64Context::rdram_replaced() {
-+    // Every framebuffer's hash is of what RDRAM holds now, and none is compared with what it held before.
++    // The framebuffers are the last game's, at addresses where the next one keeps other things: a texture it loads from
++    // the RAM of one was drawn from what the last game had drawn there (a rules screen's preview black, letters of its
++    // title missing), since a framebuffer the next game never draws into was never found written over. So all are
++    // dropped.
++    // One the next game does draw into is made anew, and RT64 takes what RDRAM holds of it for the CPU's writes, put over
++    // the picture as it is first shown, unless it is what the framebuffer's hash is of. So what RDRAM holds of each now is
++    // kept, for keep_framebuffer_records().
++    RT64::State &state = *app->state;
 +    std::vector<RT64::Framebuffer *> different;
-+    app->state->framebufferManager.checkRAM(app->core.RDRAM, different, true);
-+    app->state->framebufferManager.forgetDrawnRAM();
++    state.framebufferManager.checkRAM(app->core.RDRAM, different, true);
++    std::vector<uint32_t> addresses;
++    for (const auto &[address, framebuffer] : state.framebufferManager.framebuffers) {
++        addresses.push_back(address);
++        if (framebuffer.RAMBytes > 0) {
++            replaced_framebuffers[address] = { framebuffer.RAMBytes, framebuffer.RAMHash };
++        }
++    }
++
++    state.framebufferManager.performDiscards(addresses);
++    state.renderTargetManager.discard(addresses, state.workloadCounter);
++    // The render thread drops its own as it starts the next display list.
++    state.drawFbDiscards.insert(state.drawFbDiscards.end(), addresses.begin(), addresses.end());
++    state.rdramCheckPending = false;
 +}
 +
  #ifdef __EMSCRIPTEN__
