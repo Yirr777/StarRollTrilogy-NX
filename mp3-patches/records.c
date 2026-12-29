@@ -208,7 +208,7 @@ static void sheet_open(s16 slot) {
 }
 
 // The sheet over to another place, and back, for what is shown beside it.
-#define PREVIEW_ROOM 36
+#define PREVIEW_ROOM 24
 #define SLIDE_STEPS 8
 
 static void sheet_slide(s16 slot, s16 from, s16 to, s16 y) {

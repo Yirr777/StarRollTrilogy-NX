@@ -63,9 +63,9 @@ extern s16 D_800D10F2_main; // the front sprites' hook
 #define BOX_SCALE ((DISTANCE - BOX_Z) / DISTANCE)
 
 // The box, in the screen's pixels.
-#define BOX_X 268
+#define BOX_X 277
 #define BOX_Y 112
-#define BOX_W 84
+#define BOX_W 78
 #define BOX_H 122
 #define RIM 3
 #define CORNER 12
