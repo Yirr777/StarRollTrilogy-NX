@@ -1,0 +1,1 @@
+- **The Sound Room writes Mario Party 2's character names as the other games' are.** On the Parrot Box's Mario Party 2 pages they were in capitals ("MARIO", "DONKEY KONG"), as in the original game; now they read "Mario", "Donkey Kong". Reported by MoldyPond ([#719](https://github.com/n64hub/mario-party-trinity-recomp/issues/719)).
