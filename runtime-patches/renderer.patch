@@ -12,7 +12,7 @@ index a7422cd..ebea1c7 100644
              // RT64 builds what the game's boot draws with before the game starts (RT64::Application::prepareForGame()).
              void prepare_for_game() override;
 diff --git a/recompui/src/renderer/rt64_render_context.cpp b/recompui/src/renderer/rt64_render_context.cpp
-index 4b1008b..92f627c 100644
+index 4b1008b..b2608ec 100644
 --- a/recompui/src/renderer/rt64_render_context.cpp
 +++ b/recompui/src/renderer/rt64_render_context.cpp
 @@ -2,6 +2,11 @@
@@ -37,7 +37,7 @@ index 4b1008b..92f627c 100644
  static bool render_to_ram_late = false;
  static bool render_to_ram_late_depth_only = false;
  // Set by a game's option on the UI's thread, read before each display list on the renderer's.
-@@ -390,14 +396,67 @@ renderer::RT64Context::RT64Context(uint8_t* rdram, ultramodern::renderer::Window
+@@ -390,14 +396,73 @@ renderer::RT64Context::RT64Context(uint8_t* rdram, ultramodern::renderer::Window
  
  renderer::RT64Context::~RT64Context() = default;
  
@@ -62,6 +62,12 @@ index 4b1008b..92f627c 100644
 +static uint32_t frames_alone_left = 0;
 +// A rate above any display's, which RT64 draws no frames between for.
 +constexpr uint32_t frames_alone_speed = 1000;
++
++// Whether the screen is yet to show a frame drawn since a save state or rewind last put RDRAM back, RT64's count of
++// writes to framebuffers as it was, and how many screen updates have been left out waiting for one.
++static bool frame_awaited = false;
++static uint64_t writes_at_put_back = 0;
++static uint32_t updates_left_out = 0;
 +
 +// After each display list.
 +static void keep_framebuffer_records(RT64::State &state, const uint8_t *rdram) {
@@ -106,7 +112,7 @@ index 4b1008b..92f627c 100644
      if (app->enhancementConfig.ditherNoise.consoleStrength != console_grain) {
          app->enhancementConfig.ditherNoise.consoleStrength = console_grain;
          app->updateEnhancementConfig();
-@@ -417,6 +476,7 @@ void renderer::RT64Context::send_dl(const OSTask* task) {
+@@ -417,6 +482,7 @@ void renderer::RT64Context::send_dl(const OSTask* task) {
  #if defined(__EMSCRIPTEN__)
      sending_game_dl = false;
  #endif
@@ -114,19 +120,50 @@ index 4b1008b..92f627c 100644
      ultramodern::displaylist_read();
  }
  
-@@ -439,9 +499,106 @@ void renderer::RT64Context::send_dummy_workload(uint32_t fb_address) {
+@@ -437,9 +503,136 @@ void renderer::RT64Context::send_dummy_workload(uint32_t fb_address) {
+     app->state->listProcessEnd();
+ }
  
++// Whether to leave a screen update out, for what the game shows was drawn before it was put back: a frame of another
++// moment, or none. The screen keeps what it has until the game shows one drawn since, but for a game that draws none.
++static bool leave_update_out(RT64::State &state, const RT64::VI &vi) {
++    if (!frame_awaited) {
++        return false;
++    }
++
++    const RT64::Framebuffer *shown = state.framebufferManager.find(state.framebufferManager.shownAddress(vi));
++    if ((shown != nullptr) && (shown->lastWriteTimestamp > writes_at_put_back)) {
++        // Held, a rewind has the game draw one frame after each step back, and its copies are an even number of frames
++        // apart, so each is drawn into the same one of its two framebuffers. RT64 presents the screen again where its
++        // registers differ from the last update's, so it presented hardly any of them: the screen stood still, on black
++        // where that was the last one shown, until Rewind was let go.
++        state.lastScreenVI.origin = 0;
++        frame_awaited = false;
++        updates_left_out = 0;
++        return false;
++    }
++
++    if (updates_left_out >= frames_alone_updates) {
++        return false;
++    }
++    updates_left_out++;
++    return true;
++}
++
  void renderer::RT64Context::update_screen() {
      check_refresh_rate_changes();
+-    app->updateScreen();
 +    // A black screen, as a switch of games leaves it, shows nothing: its origin may be the last game's.
 +    if (*app->core.VI_H_START_REG != 0) {
 +        shown_origins.insert(*app->core.VI_ORIGIN_REG & 0x1FFFFFFF);
 +    }
 +    updates_since_put_back = std::min(updates_since_put_back + 1, frames_alone_updates);
 +    frames_alone_left -= (frames_alone_left > 0) ? 1 : 0;
-     app->updateScreen();
- }
- 
++    if (!leave_update_out(*app->state, app->core.decodeVI())) {
++        app->updateScreen();
++    }
++}
++
 +static void drop_framebuffers(RT64::Application &app, const std::vector<uint32_t> &addresses) {
 +    RT64::State &state = *app.state;
 +    state.framebufferManager.performDiscards(addresses);
@@ -216,8 +253,8 @@ index 4b1008b..92f627c 100644
 +        frames_alone_left = frames_alone_updates;
 +    }
 +    updates_since_put_back = 0;
-+}
-+
++    frame_awaited = true;
++    writes_at_put_back = state.framebufferManager.writeTimestamp;
+ }
+ 
  #ifdef __EMSCRIPTEN__
- void renderer::RT64Context::prepare_for_game() {
-     app->prepareForGame();
