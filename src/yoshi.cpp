@@ -5,7 +5,8 @@
 // know. A board outfit (src/costumes.cpp's combined_outfit) has a colour of its own for him and is left as it is.
 //
 // Only colours change, in palettes, in a model's own colours and in pixels, never a size, a name or an attribute (MP3
-// looks up every texture a model's attributes name, and hangs on one that isn't there). His models are known by their
+// looks up every texture a model's attributes name, and hangs on one that isn't there); where his shoes show the very
+// texels his saddle or his spines do, some faces show others of the same red. His models are known by their
 // textures' names; pictures, and the models without his name, by their contents (yoshi_files.h).
 #include <algorithm>
 #include <cmath>
@@ -14,6 +15,7 @@
 #include <string_view>
 #include <vector>
 
+#include "model_meshes.h"
 #include "recolour.h"
 #include "yoshi.h"
 #include "yoshi_files.h"
@@ -22,8 +24,8 @@ namespace {
     using namespace recolour;
 
     struct Colour { uint8_t skin[3], shoes[3]; float lift; };
-    // The skin, the shoes (with the saddle and the spines, which share their red in his textures), and how much a light
-    // skin's shades are lifted: a white one's as dark as the green's would be dirt.
+    // The skin, the shoes, and how much a light skin's shades are lifted: a white one's as dark as the green's would be
+    // dirt. His mouth, his saddle and his spines stay red, as they are on the Yoshis of every colour.
     constexpr Colour COLOURS[COMBINED_YOSHIS] = {
         { { 225, 30, 30 }, { 40, 80, 230 }, 1.0f },     // Red, blue
         { { 90, 200, 250 }, { 140, 60, 200 }, 0.8f },   // Light Blue, purple
@@ -85,25 +87,114 @@ namespace {
     // Whether a texture is another character's face, in a model with all of theirs.
     bool others_texture(std::string_view name) { return name.starts_with("mario") || name.starts_with("wario"); }
 
-    // Which reds of a texture of his are shoes, saddle and spines: those from this row on and left of this column, as parts
-    // of its size, the others being his mouth and what a costume has red.
-    struct Reds { float top, right; };
-    constexpr Reds ALL = { 0, 1 }, NONE = { 1, 0 };
-    Reds reds_of(std::string_view name) {
-        if (name.starts_with("c003n41") || name.starts_with("yosi_")) {
-            return NONE;
+    // Whether a texture is a small drawing of all of him, on a flat model, whose reds from this part of its height down
+    // are his shoes.
+    constexpr float DRAWN_SHOES = 0.58f;
+    bool drawn_texture(std::string_view name) {
+        return name.starts_with("c003b_") || name.starts_with("w1_yoshi") || name.starts_with("w2_yoshi")
+            || name.starts_with("n_yoshi") || name.starts_with("kuppa_yoshi");
+    }
+
+    // What a mesh of his is: his shoes are the ends of his legs, ll2_7 and ll2_9 in all of his models that have them.
+    enum Place : uint8_t { REST = 1, SHOES = 2 };
+    uint8_t mesh_place(std::string_view name) { return name.find("ll2_") != name.npos ? SHOES : REST; }
+
+    // How much of a colour is his shoes' red.
+    float red(const Rgb& c) {
+        const auto [r, g, b] = c.c;
+        const float lo = std::min(g, b), chroma = r - lo;
+        if (chroma < 8 || r < std::max(g, b)) {
+            return 0;
         }
-        for (std::string_view all : { "c003_400", "c003l_", "c003m_" }) {
-            if (name.starts_with(all)) {
-                return ALL;
+        const float hue = 60 * (g - b) / chroma;
+        return ramp(chroma / r, 0.12f, 0.3f) * ramp(hue, -30, -20) * ramp(hue, 17, 13);
+    }
+
+    // The faces of his shoes without a texture, whose red the others' may share: they get a material of their own, one no
+    // face has or whose faces look the same in another, with colours no other has. Then those colours, his shoes' alone.
+    std::vector<uint16_t> plain_shoes(const Meshes& meshes, std::span<uint8_t> materials, std::span<uint8_t> colours) {
+        const size_t count = std::min<size_t>(u16(materials, 0), (materials.size() - std::min<size_t>(2, materials.size())) / 12);
+        const size_t inks = std::min<size_t>(u16(colours, 0), (colours.size() - std::min<size_t>(2, colours.size())) / 4);
+        const auto ink = [&](size_t material, int k) { return u16(materials, 2 + 12 * material + 2 * k); }; // ambient, diffuse, specular
+        const auto rgb = [&](uint16_t i) { return i < inks ? Rgba32::read(&colours[2 + 4 * i]) : Rgb{}; };
+        const auto put = [](std::span<uint8_t> d, size_t at, uint16_t v) { d[at] = (uint8_t)(v >> 8), d[at + 1] = (uint8_t)v; };
+        std::vector<uint8_t> on(count);
+        for (const Meshes::Face& f : meshes.all) {
+            if (const uint16_t m = u16(meshes.faces, meshes.material_at(f)); m < count) {
+                on[m] |= f.place == SHOES && meshes.attribute(f) == 0xFFFF && red(rgb(ink(m, 1))) > 0.5f ? SHOES : REST;
             }
         }
-        // The cowboy's, whose neckerchief is beside his shoes.
-        return { 0.58f, name.starts_with("c003n11") ? 0.125f : 1 };
+        for (size_t m = 0; m < count; m++) {
+            if (on[m] != (REST | SHOES)) {
+                continue;
+            }
+            const auto change = [&](size_t from, size_t to, uint8_t places) {
+                for (const Meshes::Face& f : meshes.all) {
+                    if (u16(meshes.faces, meshes.material_at(f)) == from && (f.place & places) != 0
+                            && (places != SHOES || meshes.attribute(f) == 0xFFFF)) {
+                        put(meshes.faces, meshes.material_at(f), (uint16_t)to);
+                    }
+                }
+            };
+            const auto alike = [&](size_t a, size_t b) {
+                for (int k = 0; k < 3; k++) {
+                    const Rgb x = rgb(ink(a, k)), y = rgb(ink(b, k));
+                    if (std::abs(x.c[0] - y.c[0]) + std::abs(x.c[1] - y.c[1]) + std::abs(x.c[2] - y.c[2]) > 6) {
+                        return false;
+                    }
+                }
+                return memcmp(&materials[2 + 12 * a + 6], &materials[2 + 12 * b + 6], 6) == 0;
+            };
+            size_t spare = count;
+            for (size_t k = 0; k < count && spare == count; k++) {
+                for (size_t other = 0; other < count && spare == count && k != m; other++) {
+                    if (on[k] == 0 || (other != k && other != m && (on[k] | on[other]) == REST && alike(k, other))) {
+                        change(k, other, REST | SHOES);
+                        spare = k;
+                    }
+                }
+            }
+            if (spare == count) {
+                continue;
+            }
+            std::vector<uint16_t> free;
+            for (uint16_t i = 0; i < inks; i++) {
+                bool used = false;
+                for (size_t k = 0; k < count; k++) {
+                    used = used || (k != spare && (ink(k, 0) == i || ink(k, 1) == i || ink(k, 2) == i));
+                }
+                if (!used) {
+                    free.push_back(i);
+                }
+            }
+            if (free.size() < 2) {
+                continue;
+            }
+            std::copy_n(&materials[2 + 12 * m], 12, &materials[2 + 12 * spare]);
+            for (int k = 0; k < 2; k++) {
+                std::copy_n(&colours[2 + 4 * (size_t)ink(m, k)], 4, &colours[2 + 4 * (size_t)free[k]]);
+                put(materials, 2 + 12 * spare + 2 * k, free[k]);
+            }
+            change(m, spare, SHOES);
+            on[m] = REST;
+            on[spare] = SHOES;
+        }
+        std::vector<uint16_t> shoes;
+        for (size_t m = 0; m < count; m++) {
+            for (int k = 0; k < 2 && on[m] == SHOES; k++) {
+                bool others = ink(m, k) >= inks;
+                for (size_t o = 0; o < count; o++) {
+                    others = others || ((on[o] & REST) != 0 && (ink(o, 0) == ink(m, k) || ink(o, 1) == ink(m, k) || ink(o, 2) == ink(m, k)));
+                }
+                if (!others && std::find(shoes.begin(), shoes.end(), ink(m, k)) == shoes.end()) {
+                    shoes.push_back(ink(m, k));
+                }
+            }
+        }
+        return shoes;
     }
 
     bool model(std::span<uint8_t> form, const Colour& to, const yoshi_files::Model* known) {
-        struct Chunk { uint32_t tag; std::span<uint8_t> data; };
         std::vector<Chunk> chunks;
         for (size_t at = 12; at + 8 <= form.size();) {
             const size_t size = u32(form, at + 4), data = at + 8;
@@ -113,7 +204,6 @@ namespace {
             chunks.push_back({ u32(form, at), form.subspan(data, size) });
             at = data + size + (size & 1);
         }
-        constexpr uint32_t STRG = 0x53545247, BMP1 = 0x424D5031, PAL1 = 0x50414C31, COL1 = 0x434F4C31;
         std::vector<std::string_view> names;
         for (const Chunk& c : chunks) {
             const size_t count = c.tag == STRG ? u16(c.data, 0) : 0;
@@ -151,10 +241,7 @@ namespace {
             return his_texture(n) && vehicle_texture(n);
         }) ? THING : SKIN;
         bool changed = false, his = known != nullptr, others = false;
-        // His textures by their palettes, as two can share one.
-        struct Texture { size_t w, h; Reds reds; };
-        struct Palette { std::span<uint8_t> data; std::vector<Pixels> pixels; std::vector<Texture> textures; };
-        std::vector<Palette> palettes;
+        std::vector<Texture> textures;
         for (const Chunk& t : chunks) {
             const uint16_t id = u16(t.data, 0);
             if (t.tag != BMP1 || t.data.size() <= 17 || id >= names.size()) {
@@ -166,44 +253,80 @@ namespace {
             }
             his = true;
             const size_t w = u16(t.data, 5), h = u16(t.data, 7), bytes = std::min<size_t>(u32(t.data, 13), t.data.size() - 17);
-            const auto colours = std::find_if(chunks.begin(), chunks.end(), [&](const Chunk& c) {
-                return c.tag == PAL1 && c.data.size() > 4 && u16(c.data, 0) == u16(t.data, 9);
-            });
             const int bits = w * h == 0 ? 0 : (int)(bytes * 8 / (w * h));
-            if (t.data[3] != 0x28 || colours == chunks.end() || (bits != 4 && bits != 8)) {
+            if (t.data[3] == 0x28 && (bits == 4 || bits == 8)) {
+                textures.push_back({ id, w, h, t.data.subspan(17, bytes), bits, u16(t.data, 9), std::vector<uint8_t>(w * h) });
+            }
+        }
+        if (!his) {
+            return false;
+        }
+        const auto chunk = [&](uint32_t tag) {
+            const auto c = std::find_if(chunks.begin(), chunks.end(), [&](const Chunk& c) { return c.tag == tag; });
+            return c == chunks.end() ? std::span<uint8_t>{} : c->data;
+        };
+        const auto palette_of = [&](uint16_t id) {
+            const auto p = std::find_if(chunks.begin(), chunks.end(), [&](const Chunk& c) { return c.tag == PAL1 && u16(c.data, 0) == id; });
+            return p == chunks.end() || p->data.size() <= 4 ? std::span<uint8_t>{} : p->data;
+        };
+        const auto redness = [&](const Texture& t, size_t i) {
+            const std::span<uint8_t> palette = palette_of(t.palette);
+            const size_t at = 4 + 4 * (size_t)Pixels{ t.pixels, t.bits }.get(i);
+            return at + 4 <= palette.size() ? red(Rgba32::read(&palette[at])) : 0;
+        };
+        Meshes meshes(chunks, names);
+        meshes.place(mesh_place, [](std::string_view) { return true; });
+        const bool shoes = !known && std::any_of(meshes.all.begin(), meshes.all.end(), [](const Meshes::Face& f) { return f.place == SHOES; });
+        std::vector<uint8_t> none;
+        for (Place place : { SHOES, REST }) {
+            meshes.find_places(textures, none);
+            if (shoes) {
+                meshes.part(textures, place, redness);
+            }
+        }
+        meshes.find_places(textures, none);
+        // A texel nothing shows is blended into those beside it: it is the shoes' where only they are around it.
+        for (Texture& t : textures) {
+            const std::vector<uint8_t> on = t.on;
+            for (size_t i = 0; shoes && i < on.size(); i++) {
+                const size_t x = i % t.w, y = i / t.w;
+                for (size_t v = y - (y > 0); on[i] == 0 && v <= std::min(y + 1, t.h - 1); v++) {
+                    for (size_t u = x - (x > 0); u <= std::min(x + 1, t.w - 1); u++) {
+                        t.on[i] |= on[v * t.w + u];
+                    }
+                }
+            }
+        }
+        for (const Chunk& p : chunks) {
+            if (p.tag != PAL1 || p.data.size() <= 4) {
                 continue;
             }
-            auto palette = std::find_if(palettes.begin(), palettes.end(), [&](const Palette& p) {
-                return p.data.data() == colours->data.data();
-            });
-            if (palette == palettes.end()) {
-                palette = palettes.insert(palettes.end(), { colours->data, {}, {} });
+            std::vector<Pixels> pixels;
+            std::vector<const Texture*> its; // two textures can share a palette
+            for (const Texture& t : textures) {
+                if (t.palette == u16(p.data, 0)) {
+                    pixels.push_back({ t.pixels, t.bits });
+                    its.push_back(&t);
+                }
             }
-            palette->pixels.push_back({ t.data.subspan(17, bytes), bits });
-            palette->textures.push_back({ w, h, !known ? reds_of(names[id]) : known->reds ? ALL : NONE });
-        }
-        for (Palette& p : palettes) {
-            changed = recolour_pixels<Rgba32>(p.pixels, p.data.subspan(4), u16(p.data, 2),
+            changed = (!pixels.empty() && recolour_pixels<Rgba32>(pixels, p.data.subspan(4), u16(p.data, 2),
                 [&](const Rgb& c, size_t part, size_t i) {
-                    const Texture& t = p.textures[part];
-                    return turned(c, to, greens, i / t.w >= t.reds.top * t.h && i % t.w < t.reds.right * t.w);
-                }) || changed;
+                    const Texture& t = *its[part];
+                    return turned(c, to, greens, !known && (drawn_texture(names[t.id]) ? i / t.w >= DRAWN_SHOES * t.h
+                        : i < t.on.size() && t.on[i] == SHOES));
+                })) || changed;
         }
-        // Its own colours, of a model in part or in whole without textures. Its reds are his only beside his green: else
-        // they are something he holds.
-        for (const Chunk& c : chunks) {
-            const size_t count = c.tag == COL1 && his && !others ? std::min<size_t>(u16(c.data, 0), (c.data.size() - 2) / 4) : 0;
-            bool green = false;
-            for (int pass = 0; pass < 2; pass++) {
-                for (size_t i = 0; i < count; i++) {
-                    uint8_t* at = &c.data[2 + 4 * i];
-                    const Rgb was = Rgba32::read(at), now = turned(was, to, greens, pass == 1 && green && !known);
-                    if (pass == 0) {
-                        green = green || !(now == was);
-                    } else if (!(now == was)) {
-                        Rgba32::write(at, now);
-                        changed = true;
-                    }
+        // Its own colours, of a model in part or in whole without textures. Its reds are his only on his shoes: else they
+        // are something he holds, his saddle or his spines.
+        if (const std::span<uint8_t> colours = chunk(COL1); !others) {
+            const std::vector<uint16_t> of_shoes = shoes ? plain_shoes(meshes, chunk(MAT1), colours) : std::vector<uint16_t>{};
+            for (size_t i = 0; i < u16(colours, 0) && 6 + 4 * i <= colours.size(); i++) {
+                uint8_t* at = &colours[2 + 4 * i];
+                const Rgb was = Rgba32::read(at);
+                const Rgb now = turned(was, to, greens, std::find(of_shoes.begin(), of_shoes.end(), i) != of_shoes.end());
+                if (!(now == was)) {
+                    Rgba32::write(at, now);
+                    changed = true;
                 }
             }
         }
