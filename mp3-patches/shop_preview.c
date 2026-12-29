@@ -204,8 +204,9 @@ static void box_draw(Gfx** gfx, s32 arg1, s32 arg2) {
         return;
     }
     frame = (frame + 1) % 3;
-    gSPMatrix((*gfx)++, OS_K0_TO_PHYSICAL(&gCameraList[1].mtxs[D_800D418E_main].lookAtMtx),
-        G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+    // MP3 runs a hook of this kind before it loads its camera's viewport and matrices: they are the last one's still.
+    func_80012640_main(1, gfx);
+    func_800127C4_main(1, gfx);
     gDPPipeSync((*gfx)++);
     gDPSetCycleType((*gfx)++, G_CYC_1CYCLE);
     gDPSetCombineMode((*gfx)++, G_CC_SHADE, G_CC_SHADE);
@@ -249,7 +250,7 @@ static void scene_take(void) {
         Hu3DCamUpdateMtx(1);
     }
     D_800D418E_main = drawn;
-    box = func_8001AC8C_main(0, box_draw, 0); // of kind 0: behind its camera's models
+    box = func_8001AC8C_main(0, box_draw, 0); // of the kind behind its camera's models
     func_8001C8A8_main(box, 2);
     D_800C9932_main = 2;
 }
