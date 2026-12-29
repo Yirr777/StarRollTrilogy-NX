@@ -34,7 +34,7 @@ see differently, is at the end (To be settled).
 - What a game had is on as that game has it. What adds to or changes how it plays starts off (25, 80). A better picture
   starts on.
 - What shapes a party is chosen at the party's setup or bought in the coin bank (37, 76). The settings' tabs are for the
-  picture, the sound and the controls.
+  picture, the sound, the controls, and what only skips a wait (109).
 - What is bought is put on and taken off in one place, the castle's computer, so that setting up a party gets no extra
   step (82, 89).
 - No two options do the same thing, one that needs another is greyed out while that is off, and a plain fix gets none.
@@ -69,6 +69,8 @@ see differently, is at the end (To be settled).
   character select in the same way. The coin bank still sells them, and putting one on there dresses everybody (103). An
   outfit themed on a board is the whole party's or nobody's, changed with Start (105).
 - A new character is off until it is well tested. After that it is earned, through the coin bank.
+- A player never looks like somebody who has a job on the board. The red Toad runs the shop and stands by the Star, so
+  the Toads to play as are blue, yellow and Battle T (110).
 - The characters can always be told apart, in the colours each is known by, the same in all three games. Where a costume
   hides who is who, the usual clothes are worn (74, 100).
 - What is brought to another game's boards does the same on all of them, and leaves room for what that game has of its
@@ -116,8 +118,12 @@ see differently, is at the end (To be settled).
   is better than many loose pieces.
 - A large set of additions comes in one feature at a time, off at first, so that each can be looked at, played and
   judged by itself ([#488](https://github.com/n64hub/mario-party-trinity-recomp/issues/488)).
-- The Party Extras there are a generous offer from nreezs. What makes play quicker comes first, and two of those are in
-  already: skipping the startup logos and the rules questions. The new items and changed boards are looked at after that.
+- The Party Extras there are a generous offer from nreezs. What makes play quicker came first, and is in: skipping
+  the startup logos, the rules questions and a board's introduction, and a quicker bank, shop and Boo. The new items and
+  changed boards are looked at after that.
+- The extras that shape a party get a page of their own at the party's setup, in place of one switch in the settings,
+  once they are tested and solid. What has proven itself may stay there or move to where it fits best (109).
+- Boards made with PartyPlanner64 are welcome, though not first in line (8).
 - A crash or a freeze doesn't wait for polish.
 - A wish waits until somebody asks for it in an issue. For a large addition few would use, a pull request is welcome.
 
@@ -178,8 +184,8 @@ What each has said so far, as far as it is written down. If it is put wrongly he
     ([#579](https://github.com/n64hub/mario-party-trinity-recomp/issues/579)). To clintosfan, one that skips a wait is
     welcome when it can't slow the game down ([#488](https://github.com/n64hub/mario-party-trinity-recomp/issues/488)).
     amazingalek would first look for one choice that is good for everybody (93). Where is the line?
-14. **When a new character is well tested.** Who says so, and does the Party Extras switch go then? Some can already be
-    played in Mario Party 3's own recomp with the switch on, so it also has to be said what those players keep.
+14. **When a new character is well tested.** Who says so? Some can already be played in Mario Party 3's own recomp with
+    Party Extras on, so it also has to be said what those players keep.
     clintosfan would show a character's square only once it is earned ([Mario Party 3's
     #565](https://github.com/n64hub/mario-party-3-recomp/pull/565#issuecomment-8136705283)).
 15. **Computers' coins.** All of them go into the bank, like the players' (76), which amazingalek chose. clintosfan would
