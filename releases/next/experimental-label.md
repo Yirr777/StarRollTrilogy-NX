@@ -1,1 +1,0 @@
-- **The new characters are marked Experimental.** With Party Extras on, the character select says so under Toad, Baby Bowser and Belltop when you point at them. They are new and may still have faults. Each loses the mark once it is well tested ([#653](https://github.com/n64hub/mario-party-trinity-recomp/issues/653)).
