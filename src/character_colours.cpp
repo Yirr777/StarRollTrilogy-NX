@@ -806,7 +806,9 @@ namespace {
                     continue;
                 }
                 for (const uint16_t piece : { CAP_PICTURE, SHIRT_PICTURE }) {
-                    if (next_to(i, [&](int at) { return was[at] == piece && (at / p.w >= i / p.w || (h >= 34 && (piece != CAP_PICTURE || (c.c[0] >= 100 && saturation(c) >= 0.68f)))); })) { // under the cap is hair and skin
+                    // Under the cap, not beside it, is where his hair and ears are.
+                    const bool under = h >= 34 && (piece != CAP_PICTURE || (c.c[0] >= 100 && saturation(c) >= 0.68f));
+                    if (next_to(i, [&](int at) { return was[at] == piece && (under || at / p.w >= i / p.w); })) {
                         sure[i] = piece;
                         break;
                     }
