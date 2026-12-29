@@ -984,10 +984,18 @@ namespace {
             }
             const auto disc = std::ranges::max_element(colours, {}, [](const auto& c) { return c.second; });
             std::vector<bool> on(p.w * p.h);
+            const auto plain = [&](int i) { // or the shade next to it, which it is speckled with
+                const Rgb c = colour(i);
+                float apart = 0;
+                for (int k = 0; k < 3; k++) {
+                    apart = std::max(apart, std::abs(c.c[k] - disc->first.c[k]));
+                }
+                return apart <= 17;
+            };
             for (int i = 0; disc != colours.end() && i < p.w * p.h; i++) {
                 if (side(i) && !on[i] && colour(i) == disc->first) {
                     on[i] = true;
-                    patch({ i }, on, [&](int at) { return colour(at) == disc->first; });
+                    patch({ i }, on, plain);
                 }
             }
             for (int i = 0; i < p.w * p.h; i++) {
