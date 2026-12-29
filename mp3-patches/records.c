@@ -598,12 +598,15 @@ static s32 bank_page(s16* windows, s16 flash, s16 x, s16 y) {
 // costume on or take it off, and the character select changes one character's with L and R, the party's board outfit
 // (or Default) with Start, and colour with Z (src/bank.cpp's offer_looks). A costume is worn on every board (src/boards.cpp's
 // combined_boards_costume), a colour in every scene of the three games. The four special banks have one page, and what
-// each does is in its question.
+// the one the glove is on does is under their list.
 #define SHOP_ROWS 5 // a page's, of its own numbers
 #define COSTUME_PRICE 500
 #define COLOUR_PRICE 200 // but Yoshi's last two
 #define SHOP_TOP 36
 #define SHOP_H 14 // a window's line
+#define DOES_TOP 94 // what a special bank does, under their list
+#define DOES_H 12
+#define DOES_LINES 2
 #define SHOP_LIST_H 98 // all six lines: MP3 turns the page after four in one of 74
 #define SOUND_YES 2
 #define SOUND_NO 4
@@ -630,13 +633,13 @@ static const struct {
 };
 static const struct {
     const char* name;
-    const char* does; // two lines
+    const char* does[DOES_LINES];
     s16 price;
 } specials[] = {
-    { "Lucky Box", "Every party\\s coins\x0A" "come to a tenth more\x85", 1000 },
-    { "Casino Box", "Stop its light\xC2 You get half\x0A" "the coins\x82 all\x82 or double\x85", 1000 },
-    { "Player Bank", "The more people play\x82 the more\x0A" "coins\x82 up to half again for four\x85", 1500 },
-    { "Winner Bank", "Play alone\xC2 Each computer you\x0A" "beat is worth more coins\x85", 1500 },
+    { "Lucky Box", { "\x0B" "Every party\\s coins", "\x0B" "come to a tenth more\x85" }, 1000 },
+    { "Casino Box", { "\x0B" "Stop its light\xC2 You get half", "\x0B" "the coins\x82 all\x82 or double\x85" }, 1000 },
+    { "Player Bank", { "\x0B" "The more people play\x82 the more", "\x0B" "coins\x82 up to half again for four\x85" }, 1500 },
+    { "Winner Bank", { "\x0B" "Play alone\xC2 Each computer you", "\x0B" "beat is worth more coins\x85" }, 1500 },
 };
 // The characters by MP3's numbers, and their colours in src/character_colours.cpp's order; Yoshi's are above.
 #define YOSHI 3
@@ -696,8 +699,7 @@ static s32 shop_ask(s16 list, s32 page, s32 item, s32 price, s32 coins, s32 lock
         at = text_add(at, specials[item].name);
         at = text_add(at, " for ");
         at = number_add(at, price);
-        at = text_add(at, " coins\xC3\x0A");
-        at = text_add(at, specials[item].does);
+        text_add(at, " coins\xC3");
     } else if (page >= SHOP_COLOURS && shop_chr != YOSHI) {
         at = text_add(at, character_names[shop_chr]);
         at = text_add(at, "\\s ");
@@ -746,6 +748,51 @@ static void shop_shows(s16 list, s32 page) {
     shop_preview_rows(list, items, SHOP_PREVIEW_ROWS);
 }
 
+// What the special bank the glove is on does, in windows of its own under their list. The list keeps the page's process
+// until A or B, so another one follows the glove. The words stay as they are while the list asks whether to buy.
+static s16 does_windows[DOES_LINES];
+static s16 does_list;
+static s32 does_held, does_closing;
+static s32 does_up; // its process runs
+
+static void does_run(void) {
+    s32 shown = -1;
+    s32 i, row;
+
+    while (!does_closing) {
+        row = does_held ? -1 : shop_list_row(does_list);
+        if (row >= 0 && row < ARRAY_COUNT(specials) && row != shown) {
+            shown = row;
+            for (i = 0; i < DOES_LINES; i++) {
+                func_8005B43C_main(does_windows[i], (s32)(u32)specials[row].does[i], -1, -1);
+            }
+        }
+        HuPrcVSleep();
+    }
+    does_up = FALSE;
+    HuPrcExit();
+}
+
+static void does_open(s16 list, s16 x, s16 y) {
+    s32 i;
+
+    for (i = 0; i < DOES_LINES; i++) {
+        does_windows[i] = text_window((s32)(u32)"\x0B", x, y + DOES_TOP + i * DOES_H, TEXT_W, TEXT_H);
+    }
+    does_list = list;
+    does_held = does_up = TRUE;
+    does_closing = FALSE;
+    HuPrcCreate(does_run, 0x1000, 0x3000, 0);
+}
+
+static void does_close(void) {
+    does_closing = TRUE;
+    while (does_up) {
+        HuPrcVSleep();
+    }
+    windows_end(does_windows, DOES_LINES);
+}
+
 // From `page`, a first one, until B there.
 static void shop_page(s32 page, s16 x, s16 y) {
     static const char* const titles[] = { "\x0B\x05" "Costumes\x08", "\x0B\x05" "Board Outfits\x08",
@@ -785,6 +832,9 @@ static void shop_page(s32 page, s16 x, s16 y) {
     lines[1] = text_window((s32)(u32)"\x0B" "Coins in the bank", x, y + 17, TEXT_W, TEXT_H);
     lines[2] = text_window(MSG_BACK, x, y + BACK_TOP, TEXT_W, TEXT_H);
     list = lines[3] = text_window((s32)(u32)"\x0B", x, y + SHOP_TOP, TEXT_W, SHOP_LIST_H);
+    if (banks) {
+        does_open(list, x, y);
+    }
     while (1) {
         state = banks ? combined_bank_specials() : colours ? combined_bank_colours(shop_chr) : combined_bank_costumes();
         coins = combined_bank_coins();
@@ -808,7 +858,9 @@ static void shop_page(s32 page, s16 x, s16 y) {
         if (!banks) {
             shop_shows(list, page);
         }
+        does_held = FALSE;
         i = func_8005E1D8_main(list, row, 0);
+        does_held = TRUE;
         shop_preview_hold(TRUE);
         if (i < 0 && (page & 1) == 0) {
             break;
@@ -834,6 +886,9 @@ static void shop_page(s32 page, s16 x, s16 y) {
             HuAudFXPlay(bought ? SOUND_YES : SOUND_BOUGHT);
         }
         windows_end(values, bought ? 1 + count : 1);
+    }
+    if (banks) {
+        does_close();
     }
     windows_end(values, 1 + count);
     windows_end(lines, ARRAY_COUNT(lines));

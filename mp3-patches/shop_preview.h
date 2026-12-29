@@ -17,5 +17,7 @@ void shop_preview_close(void);
 void shop_preview_rows(s16 list, const s32* items, s32 count);
 // While the list asks something else, what is shown stays, until it is named again.
 void shop_preview_hold(s32 hold);
+// The row a list's glove is on, -1 while it isn't up to be chosen from.
+s32 shop_list_row(s16 list);
 
 #endif

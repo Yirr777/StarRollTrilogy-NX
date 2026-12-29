@@ -152,7 +152,7 @@ has come up in a party.
   (0x8F001018) gives a character a colour in the files read until it is called with -1.
 - **The special banks.** START on the bank page opens four on the same sheet (`specials`, `mp3-patches/records.c`;
   `docs/decisions.md`, 99), bought, put to use and taken out of use as the costumes are, one at a time, the plain bank
-  being none of them. Each works on all a party puts in, its coins and 50 for each Star: MP1's Lucky Box (1000 coins)
+  being none of them. What the one the glove is on does is under the list, bought or not (#722). Each works on all a party puts in, its coins and 50 for each Star: MP1's Lucky Box (1000 coins)
   gives 10% more; MP1's Casino Box (1000) stops a light at half, the same or twice as much; the Player Bank (1500)
   gives 16%, 33% or 50% more for two, three or four people; the Winner Bank (1500) gives a person playing alone 4%, 6%,
   8% or 10% more for each Easy, Normal, Hard or Super Hard computer they finished ahead of. All round down. The percents
