@@ -109,7 +109,10 @@ namespace {
     constexpr int BANDS = 6;
     using Bands = std::array<Band, BANDS>;
     [[maybe_unused]] constexpr Band NO_BAND = { -1, 0, 0, 0, 0, 0, 0, 0 };
-    constexpr Bands WEARS[8] = {
+    // Two more after the eight: Waluigi's and Daisy's on the models src/combined.cpp makes of Luigi's and Peach's, whose
+    // clothes are those turned to nearly theirs, or cut from their own.
+    constexpr int WALUIGI_OF_LUIGI = NOBODY, DAISY_OF_PEACH = NOBODY + 1;
+    constexpr Bands WEARS[DAISY_OF_PEACH + 1] = {
         { { // Mario
             { CAP, -20, 14, 0.5f, 0, 1, 0xFF0000, HEADS },
             { SHIRT, -34, 14, 0.5f, 0, 1, 0xFF0000, BODIES },
@@ -153,10 +156,23 @@ namespace {
             { BROOCH, 162, 188, 0.5f, 0, 1, 0x1ABFAF, BODY | BODY_PLAIN },
             { HAIR, 12, 34, 0.68f, 0, 1, 0xE37B25, HEAD_PLAIN },
             NO_BAND, NO_BAND } },
+        { { // Waluigi, of Luigi's
+            { CAP, 252, 285, 0.5f, 0.16f, 1, 0x340080, HEADS },
+            { SHIRT, 252, 285, 0.5f, 0.16f, 1, 0x340080, BODIES },
+            { OVERALLS, 230, 247, 0.5f, 0, 0.3f, 0x0F0F32, BODIES },
+            { OVERALLS, 0, 0, WHITE_OR_BLACK, 0, 0.2f, 0x000000, BODY },
+            NO_BAND, NO_BAND } },
+        { { // Daisy, of Peach's
+            { TRIM, 28, 38, 0.86f, 0, 1, 0xFF8C00, BODIES },
+            { DRESS, 28, 58, 0.25f, 0, 1, 0xFFBB66, BODIES },
+            { TRIM, 0, 0, WHITE_OR_BLACK, 0.6f, 1, 0xFDFDFD, BODY },
+            { BROOCH, 162, 188, 0.5f, 0, 1, 0x1ABFAF, BODY | BODY_PLAIN },
+            { HAIR, 12, 38, 0.68f, 0, 1, 0xE37B25, HEAD_PLAIN },
+            NO_BAND } },
     };
     // The same for the pictures, drawn from finer models under coloured lights: a shade of yellow is orange there, one of
     // pink nearly red. `flat` is what a middling light makes of the piece.
-    constexpr Bands DRAWN[8] = {
+    constexpr Bands DRAWN[DAISY_OF_PEACH + 1] = {
         { { // Mario
             { CAP, -24, 14, 0.6f, 0, 1, 0xF01800, HEAD_PICTURE },
             { SHIRT, -24, 14, 0.6f, 0, 1, 0xF01800, BODY_PICTURE },
@@ -197,6 +213,16 @@ namespace {
             { BROOCH, 162, 215, 0.5f, 0, 1, 0x28B0D8, BODY_PICTURE },
             { HAIR, 8, 34, 0.6f, 0, 1, 0xA05020, PICTURES },
             NO_BAND, NO_BAND } },
+        { { // Waluigi, of Luigi's
+            { CAP, 256, 290, 0.45f, 0, 1, 0x5020A0, HEAD_PICTURE },
+            { SHIRT, 256, 290, 0.45f, 0, 1, 0x5020A0, BODY_PICTURE },
+            { OVERALLS, 230, 251, 0.3f, 0, 0.4f, 0x18143C, BODY_PICTURE },
+            NO_BAND, NO_BAND, NO_BAND } },
+        { { // Daisy, of Peach's
+            { DRESS, 30, 66, 0.6f, 0, 1, 0xF8B050, BODY_PICTURE }, // not the wood she is on, a paler orange
+            { BROOCH, 162, 215, 0.5f, 0, 1, 0x28B0D8, BODY_PICTURE },
+            { HAIR, 8, 27, 0.6f, 0, 1, 0xA05020, PICTURES },
+            NO_BAND, NO_BAND, NO_BAND } },
     };
 
     float luma(const Rgb& c) { return (0.3f * c.c[0] + 0.59f * c.c[1] + 0.11f * c.c[2]) / 255; }
@@ -207,7 +233,8 @@ namespace {
         const auto [r, g, bl] = was.c;
         const float hi = std::max({ r, g, bl }), lo = std::min({ r, g, bl }), chroma = hi - lo, v = hi / 255;
         if (b.saturation < 0) {
-            return b.flat == 0 ? ramp(v, b.light + 0.08f, b.light) : ramp(v, b.dark - 0.1f, b.dark) * ramp(hi > 0 ? chroma / hi : 1, 0.25f, 0.12f);
+            return b.flat == 0 ? ramp(v, b.light + 0.08f, b.light) * ramp(r - bl, 40, 16) : // a dark brown is no black
+                ramp(v, b.dark - 0.1f, b.dark) * ramp(hi > 0 ? chroma / hi : 1, 0.25f, 0.12f);
         }
         if (chroma < 6) {
             return 0;
@@ -255,12 +282,12 @@ namespace {
         }
         return out;
     }
-    // A colour of `who` at `place` in `look`.
-    Rgb worn(const Rgb& was, int who, const Look& look, uint16_t place) {
+    // A colour of who wears `bands` at `place` in `look`.
+    Rgb worn(const Rgb& was, const Bands& bands, const Look& look, uint16_t place) {
         float most = 0;
         const Band* mine = nullptr;
         const bool picture = (place & (PICTURES | TIE_PICTURE)) != 0;
-        for (const Band& b : (picture ? DRAWN : WEARS)[who]) {
+        for (const Band& b : bands) {
             if (b.piece < 0 || (b.places & place) == 0) {
                 continue;
             }
@@ -281,16 +308,16 @@ namespace {
         return out;
     }
 
-    // The pixels that are Mario's M or Luigi's L, which are of their cap's colour, on white: the groups of it with white
+    // The pixels that are Mario's M or Luigi's L (Waluigi's where he is made of him), which are of their cap's colour, on white: the groups of it with white
     // around them, clear of the picture's top and bottom. They keep that colour on a cap of another.
-    std::vector<bool> letters(int w, int h, int who, auto&& colour) {
+    std::vector<bool> letters(int w, int h, int wears, auto&& colour) {
         std::vector<bool> letter(w * h);
-        if (who != MARIO && who != LUIGI) {
+        if (wears != MARIO && wears != LUIGI && wears != WALUIGI_OF_LUIGI) {
             return letter;
         }
         std::vector<bool> cap(w * h), seen(w * h);
         for (int i = 0; i < w * h; i++) {
-            cap[i] = share(colour(i), WEARS[who][0]) > 0.4f;
+            cap[i] = share(colour(i), WEARS[wears][CAP]) > 0.4f;
         }
         for (int start = 0; start < w * h; start++) {
             if (seen[start] || !cap[start]) {
@@ -336,6 +363,7 @@ namespace {
         bool skirt = false; // Peach's at a middle distance, dark with light scallops, where her dress is light with dark ones
         int nose = 0; // a whole picture of them, on a board: the row their cap ends at, and the one below which
         int feet = 0; // red is Mario's shoes, not his shirt
+        int wears = 0; // whose clothes, of WEARS: `who`'s, or one of its two more
     };
     Owner owner_of(std::string_view name) {
         if (name.ends_with("_DEF")) {
@@ -412,8 +440,9 @@ namespace {
         }
         const std::string_view end = std::string_view(name).substr(name.size() - 4);
         if (end == "_DEW" || end == "_DED") {
+            const int who = end == "_DEW" ? WALUIGI : DAISY; // before `end`, which is of the name, changes with it
             name.back() = 'F';
-            return end == "_DEW" ? WALUIGI : DAISY;
+            return who;
         }
         if (end.starts_with("_DE") && end[3] >= '0' && end[3] <= '9') {
             name.clear();
@@ -685,7 +714,12 @@ namespace {
             }
             const size_t w = u16(t.data, 5), h = u16(t.data, 7), bytes = std::min<size_t>(u32(t.data, 13), t.data.size() - 17);
             Owner owner = owner_of(name);
-            owner.who = owner.who != NOBODY && made[id] != NOBODY ? made[id] : owner.who;
+            owner.wears = owner.who;
+            if (owner.who != NOBODY && made[id] != NOBODY && made[id] != owner.who) {
+                const bool of_his = owner.who == (made[id] == WALUIGI ? LUIGI : PEACH); // or it is no one's in this model
+                owner.wears = made[id] == WALUIGI ? WALUIGI_OF_LUIGI : DAISY_OF_PEACH;
+                owner.who = of_his ? made[id] : NOBODY;
+            }
             guests[0] = guests[0] || name.starts_with("c300");
             guests[1] = guests[1] || name.starts_with("c301");
             if (owner.who != NOBODY && !owner.face && name[0] == 'c') {
@@ -719,6 +753,7 @@ namespace {
             return false;
         }
         const int who = textures[0].owner.who;
+        const Bands& wears = WEARS[textures[0].owner.wears];
         const bool one = std::all_of(textures.begin(), textures.end(), [&](const Texture& t) { return t.owner.who == who; });
         std::vector<uint8_t> plain;
         for (const Chunk& c : chunks) {
@@ -740,7 +775,7 @@ namespace {
         if (const Look& look = LOOKS[who][colours[who]]; one && (who == MARIO || who == LUIGI || who == WARIO || who == WALUIGI)
                 && look[CAP] != look[SHIRT]) {
             for (const auto& [place, piece] : { std::pair{ BODY, SHIRT }, { HEAD, CAP } }) {
-                meshes.part(textures, (uint8_t)place, [&](const Texture& t, size_t i) { return share(texel(t, i), WEARS[who][piece]); });
+                meshes.part(textures, (uint8_t)place, [&](const Texture& t, size_t i) { return share(texel(t, i), wears[piece]); });
                 meshes.find_places(textures, plain);
             }
         }
@@ -759,7 +794,7 @@ namespace {
                     pixels.push_back({ t.pixels, t.bits });
                     theirs.push_back(&t);
                     const auto entry = [&](size_t i) { return 4 * (size_t)pixels.back().get(i); };
-                    kept.push_back(t.owner.face ? std::vector<bool>(t.w * t.h) : letters((int)t.w, (int)t.h, t.owner.who, [&](int i) {
+                    kept.push_back(t.owner.face ? std::vector<bool>(t.w * t.h) : letters((int)t.w, (int)t.h, t.owner.wears, [&](int i) {
                         const size_t at = entry(i); // a clear one is no white
                         return at + 4 <= palette.size() && palette[at + 3] != 0 ? Rgba32::read(&palette[at]) : Rgb{};
                     }));
@@ -782,13 +817,16 @@ namespace {
                     : t.owner.nose != 0 ? (i / t.w < (size_t)t.owner.nose ? HEAD_PICTURE : BODY_PICTURE) : t.on[i] == HEAD ? HEAD
                     : t.on[i] == HANDS ? HANDS : t.on[i] == 0 ? HEAD | BODY : BODY;
                 Look look = LOOKS[t.owner.who][colours[t.owner.who]];
+                if (t.owner.wears == DAISY_OF_PEACH && look[TRIM] == OWN) {
+                    look[TRIM] = 0xFAFAFA; // her own is white, and Peach's is turned as her dress is
+                }
                 if (t.owner.skirt) {
                     std::swap(look[DRESS], look[TRIM]);
                 }
                 if (t.owner.nose != 0 && i / t.w >= (size_t)t.owner.feet) {
                     look[SHIRT] = OWN;
                 }
-                return worn(c, t.owner.who, look, place);
+                return worn(c, (t.owner.nose != 0 ? DRAWN : WEARS)[t.owner.wears], look, place);
             }) || changed;
         }
         // Its plain colours, where it is one character's alone.
@@ -798,7 +836,7 @@ namespace {
                     continue;
                 }
                 const Rgb was = Rgba32::read(&c.data[2 + 4 * i]);
-                const Rgb now = worn(was, who, LOOKS[who][colours[who]], plain[i] == HEAD ? HEAD_PLAIN : BODY_PLAIN);
+                const Rgb now = worn(was, wears, LOOKS[who][colours[who]], plain[i] == HEAD ? HEAD_PLAIN : BODY_PLAIN);
                 if (!(now == was)) {
                     Rgba32::write(&c.data[2 + 4 * i], now);
                     changed = true;
@@ -1093,7 +1131,7 @@ namespace {
         }
         const auto turn = [&](const Rgb& c, size_t i) {
             const Mine m = i < mine.size() ? mine[i] : Mine{};
-            return m.who < 0 ? c : worn(c, m.who, LOOKS[m.who][colours[m.who]], m.place);
+            return m.who < 0 ? c : worn(c, DRAWN[m.who], LOOKS[m.who][colours[m.who]], m.place);
         };
         if (bits == 16) {
             for (size_t i = 0; i < pixels; i++) {
