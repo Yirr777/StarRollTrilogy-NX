@@ -1,1 +1,0 @@
-- **Pipe Maze's rules screen no longer shows extra pipes at the left.** In a window wider than 4:3, green pipes that the game keeps out of the picture stood beside the two the chest moves between, one of them cut off by the window's edge. Now there are only the two. Reported by Kevan33 ([#675](https://github.com/n64hub/mario-party-trinity-recomp/issues/675)).

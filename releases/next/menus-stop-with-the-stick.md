@@ -1,1 +1,0 @@
-- **A menu no longer scrolls on by itself after you let go of the stick.** With a stick that comes to rest a little past its centre, the launcher's menus went on moving until the next press. Now the selection stops when the stick is let go, and holding it still scrolls. Reported and fixed by KonataFB ([#646](https://github.com/n64hub/mario-party-trinity-recomp/issues/646)).

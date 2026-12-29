@@ -1,1 +1,0 @@
-- **The results screen shows coins lost in a minigame.** After one that takes coins, such as Tug o' War or Running of the Bulb, a player who lost now sees them as a red -05, and their total counts down. Before, the screen showed only what was won. Thanks to Kevan33 for the report.
