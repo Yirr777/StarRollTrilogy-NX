@@ -2640,6 +2640,13 @@ static s32 star_lines_on;
 static s32 bank_lines_on;
 static s32 shop_lines_on;
 
+// Party Extras' Quick Bank, Quick Shop and Quick Boo (MP3's patches/skips.c): whether the bank passed is paid with no
+// event, whether the shop reached is walked past, and whether a message's box is left out. MP3 hooks its own boards'
+// events and the three functions that open a box; the ones replaced here ask themselves.
+s32 quick_bank(void);
+s32 quick_shop(void);
+s32 quick_message(s32 message);
+
 // Chilly's bank event's own (MB1Ev_BankMasu's) helpers and data.
 extern DecisionTreeNonLeafNode D_8011E058_ChillyWaters; // the Koopa Kard's yes/no
 extern const char D_8011F8D4_ChillyWaters[];            // "%d"
@@ -2781,6 +2788,10 @@ static void GuestBank(void) {
     GuestBoard* g = guest_board();
     s32 i = nearest(MBMasuCurGet(), g->bankMasu, g->banks);
 
+    if (quick_bank()) {
+        MB1_BankCoinHide();
+        return;
+    }
     // An MP2 board's (all guest banks are MP2's) without MP3's shell house and Koopa (mp2_bank_event).
     bank_lines_on = 1;
     host_event(chilly_banks, i, g->bankMasu[i], guest_mp2_board() ? mp2_bank_event : MB1Ev_BankMasu);
@@ -2892,8 +2903,13 @@ static void GuestShop(void) {
     GuestBoard* g = guest_board();
     s32 i = nearest(MBMasuCurGet(), g->shopMasu, g->shops);
     s16 asked = GwSystem.forceShopHost;
-    s16 keeper = asked != 0 ? asked : MBRandCheck100(66) ? SHOP_KOOPA : SHOP_BABY_BOWSER;
+    s16 keeper;
 
+    // Asked here too: MB1Ev_ShopMasu's hook takes a keeper chosen beforehand for the Cellular Shopper's.
+    if (quick_shop()) {
+        return;
+    }
+    keeper = asked != 0 ? asked : MBRandCheck100(66) ? SHOP_KOOPA : SHOP_BABY_BOWSER;
     if (g->game == GAME_MP1) {
         for (i = 0; i < g->shops - 1 && g->addedShopSpace[i] != MBMasuCurGet(); i++) {
         }
@@ -3419,6 +3435,9 @@ RECOMP_PATCH void MBDlgWinExecY(s16 arg0, s32 arg1, s32 arg2) {
     s16 sp10[2];
     s16 temp_v0;
 
+    if (quick_message(arg1)) {
+        return;
+    }
     arg1 = portrait_room(line_speaker(arg0), guest_line(arg1));
     func_80060394_main(1, sp10, arg1);
     guest_portrait = line_portrait(arg0);
@@ -3436,6 +3455,9 @@ RECOMP_PATCH void MBDlgWinCreate(s32 arg0, s32 arg1) {
     s16 sp10[2];
     s16 temp_v0;
 
+    if (quick_message(arg1)) {
+        return;
+    }
     arg1 = portrait_room(line_speaker(arg0), guest_line(arg1));
     func_80060394_main(1, sp10, arg1);
     guest_portrait = line_portrait(arg0);
@@ -3451,6 +3473,9 @@ RECOMP_PATCH void MBDlgWinInsertCreateY(s16 arg0, s32 arg1, u32 arg2, u32 arg3, 
     s16 sp10[2];
     s16 temp_v0;
 
+    if (quick_message(arg1)) {
+        return;
+    }
     arg1 = portrait_room(line_speaker(arg0), guest_line(arg1));
     if (arg2 != 0) {
         func_8006022C_main(arg2, 0);
