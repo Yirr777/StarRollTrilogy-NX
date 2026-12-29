@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstdint>
@@ -155,81 +156,98 @@ namespace recolour {
             }
         }
         // A sleeve often shows the very texels the cap does, both being of one colour. For a look that has them differ, such
-        // faces, plain ones of that colour, are put on a spot of it that only their own part of the body shows: in a texture
-        // of that part alone if there is one, as a cap's may have too few colours for one more.
-        // `piece` tells how much of a texel is the cap or the shirt.
+        // faces, plain ones of that colour, are put on a spot of it that only their own part of the body shows, the nearest
+        // to their own shade: in a texture of that part alone if there is one, as a cap's may have too few colours for one
+        // more. `piece` tells how much of a texel is the cap or the shirt, `texel` its colour.
         template <typename T>
-        void part(std::vector<T>& textures, uint8_t place, auto&& piece) {
-            struct Spot { const Texture* texture = nullptr; float u = 0, v = 0; uint16_t attribute = 0; };
-            const auto spot_in = [&](const T& t) {
-                Spot best;
-                int most = 0;
-                for (size_t y = 1; y + 1 < t.h; y++) {
-                    for (size_t x = 1; x + 1 < t.w; x++) {
-                        int mine = 1;
-                        for (size_t i : { (y - 1) * t.w + x - 1, (y - 1) * t.w + x, (y - 1) * t.w + x + 1, y * t.w + x - 1, y * t.w + x,
-                                 y * t.w + x + 1, (y + 1) * t.w + x - 1, (y + 1) * t.w + x, (y + 1) * t.w + x + 1 }) {
-                            if ((t.on[i] & ~place) != 0 || piece(t, i) < 0.9f) {
-                                mine = 0;
-                                break;
-                            }
-                            mine += t.on[i] != 0;
-                        }
-                        if (mine > most) {
-                            most = mine;
-                            best = { &t, (x + 0.5f) / t.w, (y + 0.5f) / t.h, 0xFFFF };
+        void part(std::vector<T>& textures, uint8_t place, auto&& piece, auto&& texel) {
+            struct Sheet { std::vector<float> piece, light; std::vector<std::pair<size_t, int>> spots; uint16_t attribute = 0xFFFF; bool both = false; };
+            std::vector<Sheet> sheets;
+            // Whether another part's meshes show that colour here or beside it: at a face's edge the game shows the texel past
+            // it too, and one between the two that no mesh shows can only have one of their colours.
+            const auto beside = [&](const T& t, const Sheet& s, size_t i) {
+                const size_t x = i % t.w, y = i / t.w;
+                for (size_t v = y - std::min<size_t>(y, 2); v <= std::min(y + 2, t.h - 1); v++) {
+                    for (size_t u = x - std::min<size_t>(x, 2); u <= std::min(x + 2, t.w - 1); u++) {
+                        if (const size_t k = v * t.w + u; (t.on[k] & ~place) != 0 && s.piece[k] > 0.5f) {
+                            return true;
                         }
                     }
                 }
-                for (uint16_t a = 0; best.texture && a < u16(attributes, 0) && best.attribute == 0xFFFF; a++) {
-                    best.attribute = texture(a) == t.id ? a : 0xFFFF;
-                }
-                return best.attribute == 0xFFFF ? Spot{} : best;
+                return false;
             };
-            std::vector<Spot> spots;
-            std::vector<bool> both;
-            Spot apart;
+            const auto around = [](const T& t, size_t i) {
+                return std::array{ i - t.w - 1, i - t.w, i - t.w + 1, i - 1, i, i + 1, i + t.w - 1, i + t.w, i + t.w + 1 };
+            };
             for (const T& t : textures) {
-                spots.push_back(t.face ? Spot{} : spot_in(t));
-                both.push_back(std::any_of(t.on.begin(), t.on.end(), [&](uint8_t on) { return (on & ~place) != 0; }));
-                if (apart.texture == nullptr && !both.back()) {
-                    apart = spots.back();
+                Sheet& s = sheets.emplace_back();
+                for (size_t i = 0; i < t.on.size(); i++) {
+                    const Rgb c = texel(t, i);
+                    s.piece.push_back(piece(t, i));
+                    s.light.push_back(std::max({ c.c[0], c.c[1], c.c[2] }));
+                    s.both = s.both || (t.on[i] & ~place) != 0;
+                }
+                for (uint16_t a = 0; a < u16(attributes, 0) && s.attribute == 0xFFFF; a++) {
+                    s.attribute = texture(a) == t.id ? a : 0xFFFF;
+                }
+                for (size_t y = 1; !t.face && s.attribute != 0xFFFF && y + 1 < t.h; y++) {
+                    for (size_t x = 1; x + 1 < t.w; x++) {
+                        const auto near = around(t, y * t.w + x);
+                        if (std::ranges::all_of(near, [&](size_t i) { return (t.on[i] & ~place) == 0 && s.piece[i] >= 0.9f; })) {
+                            const int shown = (int)std::ranges::count_if(near, [&](size_t i) { return t.on[i] != 0; });
+                            s.spots.push_back({ y * t.w + x, beside(t, s, y * t.w + x) ? 1000 : 9 - shown });
+                        }
+                    }
                 }
             }
+            const auto apart = std::ranges::find_if(sheets, [](const Sheet& s) { return !s.both && !s.spots.empty(); });
+            const auto any = std::ranges::find_if(sheets, [](const Sheet& s) { return !s.spots.empty(); });
             for (const Face& f : all) {
                 T* t = of(f, textures);
-                if (f.place != place || t == nullptr || !both[t - textures.data()]) {
+                if (f.place != place || t == nullptr || any == sheets.end() || !sheets[t - textures.data()].both) {
                     continue;
                 }
+                const Sheet& own = sheets[t - textures.data()];
                 int shown = 0, its = 0, shared = 0;
+                float light = 0;
                 texels(f, *t, 0, [&](size_t i) {
                     shown++;
-                    if (piece(*t, i) > 0.5f) {
+                    if (own.piece[i] > 0.5f) {
                         its++;
-                        shared += (t->on[i] & ~place) != 0;
+                        light += own.light[i];
+                        shared += beside(*t, own, i);
                     }
                 });
-                if ((shared == 0 && apart.texture == nullptr) || its < 0.95f * shown) {
+                if ((shared == 0 && apart == sheets.end()) || its < 0.95f * shown || its == 0) {
                     continue;
                 }
-                const Spot* to = apart.texture ? &apart : &spots[t - textures.data()];
-                for (const Spot& s : spots) {
-                    to = to->texture == nullptr ? &s : to;
+                light /= its;
+                const Sheet& to = apart != sheets.end() ? *apart : own.spots.empty() ? *any : own;
+                const T& sheet = textures[&to - sheets.data()];
+                size_t spot = 0;
+                float least = 1e9f;
+                for (const auto& [at, worse] : to.spots) {
+                    float off = (float)worse;
+                    for (size_t i : around(sheet, at)) {
+                        off += std::abs(to.light[i] - light);
+                    }
+                    if (off < least) {
+                        least = off;
+                        spot = at;
+                    }
                 }
-                if (to->texture == nullptr) {
-                    return;
-                }
+                const float u = (spot % sheet.w + 0.5f) / sheet.w, v = (spot / sheet.w + 0.5f) / sheet.h;
                 const auto put = [&](size_t at, uint32_t v, int bytes) {
                     for (int i = 0; i < bytes; i++) {
                         faces[at + i] = (uint8_t)(v >> 8 * (bytes - 1 - i));
                     }
                 };
                 for (int k = 0; k < f.corners; k++) {
-                    put(f.at + 2 + 12 * k + 4, std::bit_cast<uint32_t>(to->u), 4);
-                    put(f.at + 2 + 12 * k + 8, std::bit_cast<uint32_t>(flipped ? 1 - to->v : to->v), 4);
+                    put(f.at + 2 + 12 * k + 4, std::bit_cast<uint32_t>(u), 4);
+                    put(f.at + 2 + 12 * k + 8, std::bit_cast<uint32_t>(flipped ? 1 - v : v), 4);
                 }
-                if (to->texture != t) {
-                    put(material_at(f) + 2, to->attribute, 2);
+                if (&to != &own) {
+                    put(material_at(f) + 2, to.attribute, 2);
                 }
             }
         }

@@ -289,11 +289,12 @@ namespace {
             const auto p = std::find_if(chunks.begin(), chunks.end(), [&](const Chunk& c) { return c.tag == PAL1 && u16(c.data, 0) == id; });
             return p == chunks.end() || p->data.size() <= 4 ? std::span<uint8_t>{} : p->data;
         };
-        const auto redness = [&](const Texture& t, size_t i) {
+        const auto texel = [&](const Texture& t, size_t i) {
             const std::span<uint8_t> palette = palette_of(t.palette);
             const size_t at = 4 + 4 * (size_t)Pixels{ t.pixels, t.bits }.get(i);
-            return at + 4 <= palette.size() ? red(Rgba32::read(&palette[at])) : 0;
+            return at + 4 <= palette.size() ? Rgba32::read(&palette[at]) : Rgb{};
         };
+        const auto redness = [&](const Texture& t, size_t i) { return red(texel(t, i)); };
         Meshes meshes(chunks, names);
         meshes.place(mesh_place, [](std::string_view) { return true; });
         joined_shoes(meshes, names);
@@ -302,20 +303,24 @@ namespace {
         for (Place place : { SHOES, REST }) {
             meshes.find_places(textures, none);
             if (shoes) {
-                meshes.part(textures, place, redness);
+                meshes.part(textures, place, redness, texel);
             }
         }
         meshes.find_places(textures, none);
-        // A texel nothing shows is blended into those beside it: it is the shoes' where only they are around it.
+        // A texel nothing shows is blended into those beside it: it is the shoes' where theirs are the only reds around it.
         for (Texture& t : textures) {
             const std::vector<uint8_t> on = t.on;
             for (size_t i = 0; shoes && i < on.size(); i++) {
                 const size_t x = i % t.w, y = i / t.w;
+                uint8_t any = 0;
                 for (size_t v = y - (y > 0); on[i] == 0 && v <= std::min(y + 1, t.h - 1); v++) {
                     for (size_t u = x - (x > 0); u <= std::min(x + 1, t.w - 1); u++) {
-                        t.on[i] |= on[v * t.w + u];
+                        const size_t k = v * t.w + u;
+                        any |= on[k];
+                        t.on[i] |= redness(t, k) > 0.5f ? on[k] : 0;
                     }
                 }
+                t.on[i] = t.on[i] ? t.on[i] : any;
             }
         }
         for (const Chunk& p : chunks) {
