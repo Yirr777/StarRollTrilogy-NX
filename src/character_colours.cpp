@@ -787,7 +787,7 @@ namespace {
                 const Rgb c = colour(i);
                 const float h = hue(c);
                 const bool shaded = h >= 36 && saturation(c) >= 0.68f && c.c[0] < 200; // no skin of his is as yellow when dark
-                if (was[i] != 0 || places[i] == 0 || h < 18 || saturation(c) < 0.6f || (deep >= 2 && !shaded && (h < 38 || saturation(c) < 0.85f))) {
+                if (was[i] != 0 || places[i] == 0 || c.c[0] < 40 || h < 18 || saturation(c) < 0.6f || (deep >= 2 && !shaded && (h < 38 || saturation(c) < 0.85f))) {
                     continue;
                 }
                 // Over the cap there is no hair, nor skin: any orange there, down to the darkest, is its edge.
@@ -806,7 +806,7 @@ namespace {
                     continue;
                 }
                 for (const uint16_t piece : { CAP_PICTURE, SHIRT_PICTURE }) {
-                    if (next_to(i, [&](int at) { return was[at] == piece && (h >= 34 || at / p.w >= i / p.w); })) {
+                    if (next_to(i, [&](int at) { return was[at] == piece && (at / p.w >= i / p.w || (h >= 34 && (piece != CAP_PICTURE || (c.c[0] >= 100 && saturation(c) >= 0.68f)))); })) { // under the cap is hair and skin
                         sure[i] = piece;
                         break;
                     }
@@ -960,10 +960,11 @@ namespace {
                 // is an ear's or a cheek's.
                 const bool main = &q == &*top_one, of_it = main || 10 * size >= (int)top_one->on.size()
                     || (q.from >= top_one->from && q.to <= top_one->to && q.first >= top_one->first && q.last <= top_one->last)
-                    || (p.who == WARIO && by_letter(q)); // his W is at the cap's very side in a picture of him from there
+                    || (p.who == WARIO && (by_letter(q) // his W is at the cap's very side in a picture of him from there
+                        || (2 * q.full >= size && q.from <= top_one->to + 2 && q.to + 2 >= top_one->from && q.first >= top_one->first && q.last <= top_one->last)));
                 const bool beside = 2 * (q.first + q.last) < top_one->first + 3 * top_one->last;
                 // Wario's ears are speckled with what could be a scrap of it.
-                const bool ear = p.who == WARIO && !main && !by_letter(q) && q.high > 0 && (2 * q.full < size || size < 8);
+                const bool ear = p.who == WARIO && !main && !by_letter(q) && q.high > 0 && (2 * q.full < size || (size < 8 && q.last > top_one->last));
                 // A shoulder can come up past his nose, but not to the cap.
                 const bool shoulder = p.who == WARIO && !main && (q.high == 0 || q.first > top_one->last) && 100 * size >= p.w * p.h;
                 const bool skin = ear || (2 * q.full < size && !(of_it && beside));
