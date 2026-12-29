@@ -1,33 +1,20 @@
 diff --git a/recompui/include/recompui/renderer.h b/recompui/include/recompui/renderer.h
-index a7422cd..ebea1c7 100644
+index bf30b9e..a45487e 100644
 --- a/recompui/include/recompui/renderer.h
 +++ b/recompui/include/recompui/renderer.h
-@@ -29,6 +29,8 @@ namespace recompui {
-             void send_dl(const OSTask *task) override;
+@@ -30,6 +30,7 @@ namespace recompui {
              void send_dummy_workload(uint32_t fb_address) override;
              void update_screen() override;
+             void rdram_put_back(const uint32_t (&shown)[2]) override;
 +            void rdram_replaced() override;
-+            void rdram_put_back(const uint32_t (&shown)[2]) override;
  #ifdef __EMSCRIPTEN__
              // RT64 builds what the game's boot draws with before the game starts (RT64::Application::prepareForGame()).
              void prepare_for_game() override;
 diff --git a/recompui/src/renderer/rt64_render_context.cpp b/recompui/src/renderer/rt64_render_context.cpp
-index 4b1008b..b2608ec 100644
+index db8f19f..263664c 100644
 --- a/recompui/src/renderer/rt64_render_context.cpp
 +++ b/recompui/src/renderer/rt64_render_context.cpp
-@@ -2,6 +2,11 @@
- #include <cstring>
- #include <variant>
- #include <algorithm>
-+#include <unordered_map>
-+#include <unordered_set>
-+#include <vector>
-+
-+#include "xxHash/xxh3.h"
- 
- #include "hle/rt64_application.h"
- #include "rt64_render_hooks.h"
-@@ -22,7 +27,8 @@ using namespace recompui;
+@@ -26,7 +26,8 @@ using namespace recompui;
  static RT64::UserConfiguration::Antialiasing device_max_msaa = RT64::UserConfiguration::Antialiasing::None;
  static bool sample_positions_supported = false;
  static bool high_precision_fb_enabled = false;
@@ -37,64 +24,22 @@ index 4b1008b..b2608ec 100644
  static bool render_to_ram_late = false;
  static bool render_to_ram_late_depth_only = false;
  // Set by a game's option on the UI's thread, read before each display list on the renderer's.
-@@ -390,14 +396,73 @@ renderer::RT64Context::RT64Context(uint8_t* rdram, ultramodern::renderer::Window
+@@ -470,8 +471,25 @@ static bool leave_update_out(RT64::Application &app, const RT64::VI &vi) {
+     return true;
+ }
  
- renderer::RT64Context::~RT64Context() = default;
- 
-+// What RDRAM held as the last switch of games had put the next game's in (rdram_replaced()), or as a save state or
-+// rewind last put it back (rdram_put_back()), and what of it each framebuffer drawn since was found to hold: its bytes
-+// and their hash.
-+struct FramebufferRecord {
-+    uint32_t bytes;
-+    uint64_t hash;
-+};
-+constexpr size_t rdram_size = 8 * 1024 * 1024;
-+static std::vector<uint8_t> replaced_rdram;
-+static std::unordered_map<uint32_t, FramebufferRecord> framebuffer_records;
-+
-+// Where in RDRAM the screen has been shown from since a switch of games last dropped every framebuffer.
-+static std::unordered_set<uint32_t> shown_origins;
-+
-+// Screen updates since a save state or rewind last put RDRAM back, counted up to frames_alone_updates, and how many more
-+// have the game's frames shown alone, with none drawn between them.
-+constexpr uint32_t frames_alone_updates = 8;
-+static uint32_t updates_since_put_back = frames_alone_updates;
-+static uint32_t frames_alone_left = 0;
-+// A rate above any display's, which RT64 draws no frames between for.
-+constexpr uint32_t frames_alone_speed = 1000;
-+
-+// Whether the screen is yet to show a frame drawn since a save state or rewind last put RDRAM back, RT64's count of
-+// writes to framebuffers as it was, and how many screen updates have been left out waiting for one.
-+static bool frame_awaited = false;
-+static uint64_t writes_at_put_back = 0;
-+static uint32_t updates_left_out = 0;
-+
-+// After each display list.
-+static void keep_framebuffer_records(RT64::State &state, const uint8_t *rdram) {
-+    for (auto &[address, framebuffer] : state.framebufferManager.framebuffers) {
-+        const size_t end = size_t(framebuffer.addressStart) + framebuffer.RAMBytes;
-+        if ((framebuffer.RAMBytes == 0) || (end > replaced_rdram.size())) {
-+            continue;
-+        }
-+
-+        // One made since the switch has no hash, and one drawn further down than before has the hash of fewer bytes.
-+        const auto it = framebuffer_records.find(address);
-+        const bool grown = (it != framebuffer_records.end()) && (framebuffer.RAMHash == it->second.hash) && (framebuffer.RAMBytes != it->second.bytes);
-+        if ((framebuffer.RAMHash == 0) || grown) {
-+            framebuffer.RAMHash = XXH3_64bits(replaced_rdram.data() + framebuffer.addressStart, framebuffer.RAMBytes);
-+            framebuffer_records[address] = { framebuffer.RAMBytes, framebuffer.RAMHash };
-+        }
++// After each display list. One drawn with render to RAM empties the record of what RDRAM held of each framebuffer as it
++// was drawn, which RT64 finds one the CPU has written over by. src/room_books.cpp has a few drawn so in the middle of a
++// game, and a framebuffer not drawn into since was then never dropped. The first list without it has compared all of
++// RDRAM as it started, so the record is taken again from here.
++static void keep_drawn_ram(RT64::State &state, const uint8_t *rdram) {
++    if (render_to_ram) {
++        return;
 +    }
 +
-+    // A display list drawn with render to RAM empties the record of what RDRAM held of each framebuffer as it was drawn,
-+    // which RT64 finds one the CPU has written over by. src/room_books.cpp has a few drawn so in the middle of a game, and
-+    // a framebuffer not drawn into since was then never dropped. The first list without it has compared all of RDRAM as
-+    // it started, so the record is taken again from here.
-+    if (!render_to_ram) {
-+        for (auto &[address, framebuffer] : state.framebufferManager.framebuffers) {
-+            if (framebuffer.drawnRAM.empty() && (framebuffer.RAMBytes > 0)) {
-+                framebuffer.drawnRAM.assign(rdram + framebuffer.addressStart, rdram + framebuffer.addressStart + framebuffer.RAMBytes);
-+            }
++    for (auto &[address, framebuffer] : state.framebufferManager.framebuffers) {
++        if (framebuffer.drawnRAM.empty() && (framebuffer.RAMBytes > 0)) {
++            framebuffer.drawnRAM.assign(rdram + framebuffer.addressStart, rdram + framebuffer.addressStart + framebuffer.RAMBytes);
 +        }
 +    }
 +}
@@ -105,79 +50,18 @@ index 4b1008b..b2608ec 100644
      if (app->enhancementConfig.presentation.newestFrameFirst != newest_frame_first) {
          app->enhancementConfig.presentation.newestFrameFirst = newest_frame_first;
          app->updateEnhancementConfig();
-     }
-     // Read where the display list's frame gets its rate, on this thread.
--    app->enhancementConfig.presentation.gameSpeed = game_speed;
-+    app->enhancementConfig.presentation.gameSpeed = (frames_alone_left > 0) ? frames_alone_speed : game_speed.load();
-     if (app->enhancementConfig.ditherNoise.consoleStrength != console_grain) {
-         app->enhancementConfig.ditherNoise.consoleStrength = console_grain;
-         app->updateEnhancementConfig();
-@@ -417,6 +482,7 @@ void renderer::RT64Context::send_dl(const OSTask* task) {
- #if defined(__EMSCRIPTEN__)
+@@ -498,6 +516,7 @@ void renderer::RT64Context::send_dl(const OSTask* task) {
      sending_game_dl = false;
  #endif
-+    keep_framebuffer_records(*app->state, app->core.RDRAM);
+     keep_framebuffer_records(*app->state);
++    keep_drawn_ram(*app->state, app->core.RDRAM);
      ultramodern::displaylist_read();
  }
  
-@@ -437,9 +503,136 @@ void renderer::RT64Context::send_dummy_workload(uint32_t fb_address) {
-     app->state->listProcessEnd();
+@@ -531,6 +550,27 @@ void renderer::RT64Context::update_screen() {
+     }
  }
  
-+// Whether to leave a screen update out, for what the game shows was drawn before it was put back: a frame of another
-+// moment, or none. The screen keeps what it has until the game shows one drawn since, but for a game that draws none.
-+static bool leave_update_out(RT64::State &state, const RT64::VI &vi) {
-+    if (!frame_awaited) {
-+        return false;
-+    }
-+
-+    const RT64::Framebuffer *shown = state.framebufferManager.find(state.framebufferManager.shownAddress(vi));
-+    if ((shown != nullptr) && (shown->lastWriteTimestamp > writes_at_put_back)) {
-+        // Held, a rewind has the game draw one frame after each step back, and its copies are an even number of frames
-+        // apart, so each is drawn into the same one of its two framebuffers. RT64 presents the screen again where its
-+        // registers differ from the last update's, so it presented hardly any of them: the screen stood still, on black
-+        // where that was the last one shown, until Rewind was let go.
-+        state.lastScreenVI.origin = 0;
-+        frame_awaited = false;
-+        updates_left_out = 0;
-+        return false;
-+    }
-+
-+    if (updates_left_out >= frames_alone_updates) {
-+        return false;
-+    }
-+    updates_left_out++;
-+    return true;
-+}
-+
- void renderer::RT64Context::update_screen() {
-     check_refresh_rate_changes();
--    app->updateScreen();
-+    // A black screen, as a switch of games leaves it, shows nothing: its origin may be the last game's.
-+    if (*app->core.VI_H_START_REG != 0) {
-+        shown_origins.insert(*app->core.VI_ORIGIN_REG & 0x1FFFFFFF);
-+    }
-+    updates_since_put_back = std::min(updates_since_put_back + 1, frames_alone_updates);
-+    frames_alone_left -= (frames_alone_left > 0) ? 1 : 0;
-+    if (!leave_update_out(*app->state, app->core.decodeVI())) {
-+        app->updateScreen();
-+    }
-+}
-+
-+static void drop_framebuffers(RT64::Application &app, const std::vector<uint32_t> &addresses) {
-+    RT64::State &state = *app.state;
-+    state.framebufferManager.performDiscards(addresses);
-+    state.renderTargetManager.discard(addresses, state.workloadCounter);
-+    // The render thread has its own, which are dropped here too, once it and the present thread have finished what they
-+    // have. Left to the next display list's start (drawFbDiscards), they were dropped again for each frame drawn between
-+    // two of the game's, with no lock against the present thread showing that list's first frame from one of them.
-+    app.workloadQueue->waitForWorkloadId(state.workloadId);
-+    app.presentQueue->waitForPresentId(state.presentId);
-+    app.workloadQueue->waitForIdle();
-+    app.presentQueue->waitForIdle();
-+    app.sharedQueueResources->framebufferManager.performDiscards(addresses);
-+}
-+
 +void renderer::RT64Context::rdram_replaced() {
 +    // The framebuffers are the last game's, at addresses where the next one keeps other things: a texture it loads from
 +    // the RAM of one was drawn from what the last game had drawn there (a rules screen's preview black, letters of its
@@ -188,73 +72,17 @@ index 4b1008b..b2608ec 100644
 +    // game left there, which can be a picture of its last minigame (src/room_books.cpp), so all of it is kept for
 +    // keep_framebuffer_records(): the next game's framebuffers need not be where the last game's were, nor as large,
 +    // and a game left halfway through a frame comes back drawing the rest of it, a part of its rows.
-+    RT64::State &state = *app->state;
 +    replaced_rdram.assign(app->core.RDRAM, app->core.RDRAM + rdram_size);
 +    framebuffer_records.clear();
 +    std::vector<uint32_t> addresses;
-+    for (const auto &[address, framebuffer] : state.framebufferManager.framebuffers) {
++    for (const auto &[address, framebuffer] : app->state->framebufferManager.framebuffers) {
 +        addresses.push_back(address);
 +    }
 +
-+    drop_framebuffers(*app, addresses);
-+    state.rdramCheckPending = false;
++    app->memoryPutBack(addresses);
 +    shown_origins.clear();
 +}
 +
-+void renderer::RT64Context::rdram_put_back(const uint32_t (&shown)[2]) {
-+    // Save states and rewind put back what RDRAM held of the framebuffers too: a picture of an earlier minigame, where
-+    // src/room_books.cpp had one copied there. RT64 took that for the CPU's writes and showed it, over the 4:3 middle of
-+    // the first frame after a load.
-+    // A framebuffer the screen is shown from keeps its picture until the game draws it again, and any other whose RDRAM
-+    // changed is dropped, as the memory may be something else where the game went back to. What RDRAM holds now is no
-+    // write, nor for one made anew (keep_framebuffer_records()). All the game has shown are kept, not only the two shown
-+    // now and next: held, a rewind goes back again after each frame, and a game with three showed one dropped a step
-+    // earlier, black.
-+    RT64::State &state = *app->state;
-+    const uint8_t *rdram = app->core.RDRAM;
-+    replaced_rdram.assign(rdram, rdram + rdram_size);
-+    framebuffer_records.clear();
-+    std::vector<uint32_t> dropped;
-+    shown_origins.insert(std::begin(shown), std::end(shown));
-+    for (auto &[address, framebuffer] : state.framebufferManager.framebuffers) {
-+        if (framebuffer.RAMBytes == 0) {
-+            continue;
-+        }
-+
-+        const uint8_t *now = rdram + framebuffer.addressStart;
-+        const uint64_t hash = XXH3_64bits(now, framebuffer.RAMBytes);
-+        const uint32_t start = framebuffer.addressStart, end = start + framebuffer.RAMBytes;
-+        const bool is_shown = std::any_of(shown_origins.begin(), shown_origins.end(), [&](uint32_t at) { return at >= start && at < end; });
-+        const std::vector<uint8_t> &drawn = framebuffer.drawnRAM;
-+        const bool changed = drawn.empty() ? (hash != framebuffer.RAMHash) : !std::equal(drawn.begin(), drawn.end(), now);
-+        if (changed && !is_shown) {
-+            dropped.push_back(address);
-+            continue;
-+        }
-+
-+        framebuffer.RAMHash = hash;
-+        framebuffer_records[address] = { framebuffer.RAMBytes, hash };
-+        framebuffer.RAMHashCopied = false;
-+        if (!drawn.empty()) {
-+            framebuffer.drawnRAM.assign(now, now + drawn.size());
-+            framebuffer.cpuChangedBytes = 0;
-+        }
-+    }
-+
-+    if (!dropped.empty()) {
-+        drop_framebuffers(*app, dropped);
-+    }
-+    state.rdramCheckPending = false;
-+
-+    // The frame drawn last isn't the one before the next: matched against it, the first frame between was drawn through a
-+    // camera halfway from one scene's to the other's (a rules screen at two thirds of its size, once, after a load). So
-+    // the first frames after are shown alone. Not again while a rewind is held, whose steps are a frame apart.
-+    if (updates_since_put_back >= frames_alone_updates) {
-+        frames_alone_left = frames_alone_updates;
-+    }
-+    updates_since_put_back = 0;
-+    frame_awaited = true;
-+    writes_at_put_back = state.framebufferManager.writeTimestamp;
- }
- 
- #ifdef __EMSCRIPTEN__
+ void renderer::RT64Context::rdram_put_back(const uint32_t (&shown)[2]) {
+     // What RDRAM held of the framebuffers is put back too, and RT64 takes a change there for the CPU's writes and shows
+     // it over the first frame drawn after. So a framebuffer the screen is shown from keeps its picture until the game
