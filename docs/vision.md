@@ -118,7 +118,8 @@ see differently, is at the end (To be settled).
 
 ## What gets built
 
-- Stability and fixes come before new content.
+- Stability and fixes come before new content. For now that means new requests wait: the work is on bugs, crashes and
+  finishing the Party Extras already under way. A request stays open meanwhile, and waiting is not a no.
 - What it costs to build and to test is weighed against how many players it is for.
 - Small and finished before large and half done: what is there is polished before more is added. One complete experience
   is better than many loose pieces.
