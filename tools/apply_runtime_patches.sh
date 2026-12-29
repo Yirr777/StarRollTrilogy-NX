@@ -8,7 +8,8 @@
 # runtime-patches/renderer.patch goes into MP3's RecompFrontend: its set_render_to_ram, read once as the renderer starts,
 # is read before each display list, so src/room_books.cpp can have a few frames copied to RDRAM. And when a save state or
 # rewind puts RDRAM back (slots.patch holds the graphics thread meanwhile), it takes what RDRAM then holds as known, so
-# no picture kept in it is shown as the CPU's, and shows the first frames after alone, with none between.
+# no picture kept in it is shown as the CPU's, shows the first frames after alone, with none between, and shows each frame
+# drawn after a step back of a held rewind, which RT64 took for the one it already showed.
 # runtime-patches/engine.patch goes into each game's lib/mario-party-engine, until their pins have it: a process whose game
 # thread is ended while it runs ends too, which a start over in the same window needs of a guest parked in one.
 # MP2's and MP1's own lib/ are built only for their game code and headers; the slot patch adds declarations, no
