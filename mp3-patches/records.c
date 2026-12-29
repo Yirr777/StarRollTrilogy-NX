@@ -1,10 +1,10 @@
 // The combined program's: the two computers in MP3's Peach's Castle (its option overlay, 0x7B) with pages for MP1's and
 // MP2's minigames and boards. The red one's sheet is MP3's ten minigame records, the green one's its Battle Royal
-// boards, each with its games played and won by character; both have a page for each game now, MP3's shown first and as
-// it was, L and R turning them and the games' logo tabs naming them on the sheet's lower edge, as in board select
-// (mp3-patches/board_select.c). On the green one the stick turns the shown game's boards, as MP3's own. A guest without
-// its ROM has no page. The green one's Duel Map sheet (func_8010D5B0_option) stays MP3's, Duel's boards
-// being its own, but has Backtrack's page from the start, as Duel has the board (decision 38).
+// boards, each with its games played and won by character; both have a page for each game now, MP1's shown first and
+// MP3's as it was, L and R turning them and the games' logo tabs naming them on the sheet's lower edge, as in board
+// select (mp3-patches/board_select.c). On the green one the stick turns the shown game's boards, as MP3's own. A guest
+// without its ROM has no page. The green one's Duel Map sheet (func_8010D5B0_option) stays MP3's, Duel's boards being
+// its own, but has Backtrack's page from the start, as Duel has the board (decision 38).
 //
 // The green one, the parties' results, has the coin bank's page after MP3's (src/bank.cpp): its coins and the Stars that
 // came in, and from there its costumes, MP2's five and five outfits themed on a board, to buy and put on for any board,
@@ -409,7 +409,7 @@ RECOMP_PATCH void func_80107F50_option(s32 file, s16 x, s16 y) {
             castle_games[castle_game_count++] = game;
         }
     }
-    page = castle_game_count;
+    page = 0;
     castle_games[castle_game_count++] = GAME_MP3;
 
     HuPrcSleep(3);
@@ -969,7 +969,7 @@ RECOMP_PATCH void func_8010C3E4_option(s32 file, s16 x, s16 y) {
         }
     }
     at_board[GAME_MP3] = 0;
-    page = castle_game_count;
+    page = 0;
     castle_games[castle_game_count++] = GAME_MP3;
     if (combined_bank_coins() >= 0) {
         castle_games[castle_game_count++] = PAGE_BANK;

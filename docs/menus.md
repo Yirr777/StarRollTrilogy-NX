@@ -33,8 +33,8 @@ has come up in a party.
 
 `mp3-patches/minigame_room.c` replaces two of mgmode's functions; `src/combined.cpp` plays what it picks.
 
-- **Pages.** A shelf's books are fixed (its model's objects), so each shelf pages: page 1 is MP3's books as MP3 fills
-  them, then MP2's minigames of the shelf's kind, then MP1's, each game's run cut into pages of the shelf's book count
+- **Pages.** A shelf's books are fixed (its model's objects), so each shelf pages: MP1's minigames of the shelf's kind,
+  then MP2's, each game's run cut into pages of the shelf's book count, then MP3's books as MP3 fills them
   (`pages_make`). L and R flip, with the pages' tabs under the shelf naming the games and the page (a dot for each of
   the game's pages), shown only when the shelf has more than one page (the look below). A shelf remembers its page for the next visit and for the way back
   from a minigame; with no book open on that page it opens at its first page with one, as on a new save, where the
@@ -197,7 +197,7 @@ has come up in a party.
   One of the easy set (roulette.c's `easy`, the lists a party's Mini-Game option draws from) has MP3's "EASY SET" along
   its picture's bottom edge, the sprite MP3's own easy books show, and none where it has no picture to be on.
 - **The castle's computers.** The two in MP3's Peach's Castle (its option overlay, 0x7B) have a page for each game,
-  MP3's shown first: L and R turn them, with the logo tabs on the sheet's lower edge.
+  MP1's shown first: L and R turn them, with the logo tabs on the sheet's lower edge.
   `mp3-patches/records.c` replaces MP3's two screens (`func_80107F50_option`, the red one's minigame records, and
   `func_8010C3E4_option`, the green one's Battle Royal boards) with the same ones written out in C. A guest's lines on
   the red one are its minigames that keep a record, from the two natives above, question marks until the minigame has
@@ -212,7 +212,7 @@ has come up in a party.
   the coin bank's (`PAGE_BANK`, `bank_page`): its coins, the Stars that came in and what they are for, A for the costumes, Z for the characters' colours and START for the special banks it sells, its tab a mark of
   our own (`bank_mark`, `src/logos.cpp`). An online match has no such page, since the bank is each PC's own.
 - **The castle's Sound Room.** Toad's Music Box and the Parrot Box, in the same castle, have pages for each game too,
-  MP3's shown first and as they were (what they hide until it is won still hidden): L and R turn the games, with the
+  MP1's shown first and MP3's as they were (what they hide until it is won still hidden): L and R turn the games, with the
   logo tabs over the list, and left and right the shown game's pages. `mp3-patches/music_room.c` replaces
   MP3's two screens (`func_8010F138_option` and `func_8010E8E0_option`) with one written out in C. A guest's pages are
   its own Option House's lists, all open from the start (`src/music_room.cpp`, read through `combined_music_room(which,
