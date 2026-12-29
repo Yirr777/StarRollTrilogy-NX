@@ -1,0 +1,1 @@
+- **The Special Banks page says what each bank does.** Point at a bank and a short description of it is under the list, whether or not you own it or have the coins for it. Before, it only came up in the question whether to buy one. Suggested by MoldyPond ([#722](https://github.com/n64hub/mario-party-trinity-recomp/issues/722)).

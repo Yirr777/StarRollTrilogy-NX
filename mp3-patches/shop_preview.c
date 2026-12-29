@@ -285,6 +285,12 @@ static void scene_give_back(void) {
     }
 }
 
+s32 shop_list_row(s16 list) {
+    const u8* window = (const u8*)D_800CC69C_main + list * WINDOW_SIZE;
+
+    return window[WINDOW_STATE] == CHOOSING ? window[WINDOW_ROW] : -1;
+}
+
 static void preview_run(void) {
     s32 shown = 0, wanted = 0, next = 0;
     s32 rest = 0, worn = 0, chr = 0;
@@ -295,10 +301,10 @@ static void preview_run(void) {
         if (closing) {
             next = 0;
         } else if (!held && rows_list >= 0) {
-            const u8* window = (const u8*)D_800CC69C_main + rows_list * WINDOW_SIZE;
+            const s32 row = shop_list_row(rows_list);
 
-            if (window[WINDOW_STATE] == CHOOSING) {
-                next = window[WINDOW_ROW] < rows_count ? rows[window[WINDOW_ROW]] : 0;
+            if (row >= 0) {
+                next = row < rows_count ? rows[row] : 0;
             }
         }
         rest = next == wanted ? rest + 1 : 0;

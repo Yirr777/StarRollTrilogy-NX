@@ -152,7 +152,7 @@ has come up in a party.
   (0x8F001018) gives a character a colour in the files read until it is called with -1.
 - **The special banks.** START on the bank page opens four on the same sheet (`specials`, `mp3-patches/records.c`;
   `docs/decisions.md`, 99), bought, put to use and taken out of use as the costumes are, one at a time, the plain bank
-  being none of them. Each works on all a party puts in, its coins and 50 for each Star: MP1's Lucky Box (1000 coins)
+  being none of them. What the one the glove is on does is under the list, bought or not (#722). Each works on all a party puts in, its coins and 50 for each Star: MP1's Lucky Box (1000 coins)
   gives 10% more; MP1's Casino Box (1000) stops a light at half, the same or twice as much; the Player Bank (1500)
   gives 16%, 33% or 50% more for two, three or four people; the Winner Bank (1500) gives a person playing alone 4%, 6%,
   8% or 10% more for each Easy, Normal, Hard or Super Hard computer they finished ahead of. All round down. The percents
@@ -208,9 +208,13 @@ has come up in a party.
   (`party_over` in `mp3-patches/boards.c`, `combined_board_count(guest, chr)`, 0x8F000FB4). Before, a guest board's
   games were counted in MP3's save as its host's, Chilly Waters, and those stay there. In an online match the counts
   are the host's, sent with its other files, and no other player's are written. The green one's Duel Map sheet is MP3's
-  own, with Backtrack's page from the start (`mp3-patches/records.c`'s `_CheckFlag`). After MP3's page the green one has
-  the coin bank's (`PAGE_BANK`, `bank_page`): its coins, the Stars that came in and what they are for, A for the costumes, Z for the characters' colours and START for the special banks it sells, its tab a mark of
-  our own (`bank_mark`, `src/logos.cpp`). An online match has no such page, since the bank is each PC's own.
+  own, with Backtrack's page from the start (`mp3-patches/records.c`'s `_CheckFlag`). The green one's
+  question, MP3's Battle Royal Map or Duel Map, has a third choice below them, Bank (`maps_text_make`,
+  `func_8011345C_option`), in a box a line taller while it is asked (`box_lines`: each of a window's three text bitmaps
+  has a drawn height of its own, and the box is a picture that is scaled). It opens the coin bank's sheet (`PAGE_BANK`,
+  `bank_page`), one page with no tabs, where L and R do nothing: its coins, the Stars that came in and what they are
+  for, A for the costumes, Z for the characters' colours and START for the special banks it sells. An online match has
+  no such choice, since the bank is each PC's own.
 - **The castle's Sound Room.** Toad's Music Box and the Parrot Box, in the same castle, have pages for each game too,
   MP3's shown first and as they were (what they hide until it is won still hidden): L and R turn the games, with the
   logo tabs over the list, and left and right the shown game's pages. `mp3-patches/music_room.c` replaces
