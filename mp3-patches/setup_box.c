@@ -17,6 +17,7 @@ __asm__(".globl recomp_hud_sprite_nudge\n recomp_hud_sprite_nudge = 0x8F000FE0\n
 #define CAPTION_H 45
 #define BOX_CORNER 16
 #define BOX_ALPHA 0xE0
+#define FIRST_WINDOW 2 // the two before it are the game's list's ends
 #define PICTURES_BEHIND 0x150 // for pictures_behind
 
 // A picture as a sprite, -1 without it.
@@ -110,9 +111,16 @@ void text_close(s16 window) {
 // Text alone, no window behind it, its middle at (x, y).
 // In the caption's own colours: a plain window has no outline and other colours, so its palette and the outline's place
 // in it (byte 0x33) are the caption's here.
+// -1 where the game has no window left: it has 14, some of them the setup's own, and its own maker writes past them.
 s16 text_make(s32 x, s32 y, s32 w, s32 h, f32 scale, s32 priority) {
-    s16 window = func_80061188_main(-1, x - w / 2, y - h / 2, w, h, 0);
+    s16 window = -1;
+    s32 i;
 
+    for (i = FIRST_WINDOW; i < WINDOWS_MAX && window == -1; i++) {
+        if (D_800CC69C_main[i].unk5E == -1) { // free
+            window = func_80061188_main(-1, x - w / 2, y - h / 2, w, h, 0);
+        }
+    }
     if (window != -1) {
         func_8005BEE0_main(window, 0);
         text_scale(window, scale);

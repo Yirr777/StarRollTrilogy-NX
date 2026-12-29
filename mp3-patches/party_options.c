@@ -30,28 +30,27 @@ __asm__(".globl combined_mp1_options\n combined_mp1_options = 0x8F000F78\n");
 
 // MP3's text: 0x05 0x0F green to 0x16 0x19, its plain colour; 0x5C an apostrophe, 0x82 a comma, 0x85 a full stop.
 #define GREEN(text) "\x0B\x05\x0F" text "\x16\x19"
+#define NEW(name) "\x0B" name "  \x07\x0F" "Experimental\x16\x19" // not well tested yet
 #define BLUE(text) (s32)(u32)("\x0B\x02\x0F" text "\x16\x19")
 
 typedef struct Option {
     const char* name;
     s32 does;     // its line at the bottom
     s32 not_here; // and that while it is greyed out
-    u8 experimental; // new, and not well tested yet
-    u8 has_own;      // greyed out because the board always has it
+    s32 has_own;  // greyed out because the board always has it
 } Option;
 
 // In the order of combined_mp1_options's bits.
 static const Option options[] = {
-    { "\x0B" "Event Block", BLUE("Hides an Event Block on the board\x85"), BLUE("Needs Mario Party 1\x85"), FALSE, FALSE },
-    { "\x0B" "Speed Block", BLUE("Puts Speed Blocks on the board\x85"), BLUE("Needs Mario Party 1\x85"), FALSE, FALSE },
-    { "\x0B" "Slow Block", BLUE("Puts Slow Blocks on the board\x85"), BLUE("Needs Mario Party 1\x85"), FALSE, FALSE },
-    { "\x0B" "Warp Block", BLUE("Puts Warp Blocks on the board\x85"), BLUE("Needs Mario Party 1\x85"), FALSE, FALSE },
-    { "\x0B" "Plus Block", BLUE("Puts Plus Blocks on the board\x85"), BLUE("Needs Mario Party 1\x85"), FALSE, FALSE },
-    { "\x0B" "Minus Block", BLUE("Puts Minus Blocks on the board\x85"), BLUE("Needs Mario Party 1\x85"), FALSE, FALSE },
-    { "\x0B" "Item Shop", BLUE("Puts item shops on the board\x85"), BLUE("This board has its own\x85"), TRUE, TRUE },
-    { "\x0B" "Battle Spaces", BLUE("Puts battle spaces on the board\x85"), BLUE("This board has its own\x85"), TRUE,
-      TRUE },
-    { "\x0B" "Bowser Bomb", BLUE("Lets players win Bowser Bombs\x85"), BLUE("Needs Mario Party 2\x85"), FALSE, FALSE },
+    { "\x0B" "Event Block", BLUE("Hides an Event Block on the board\x85"), BLUE("Needs Mario Party 1\x85"), FALSE },
+    { "\x0B" "Speed Block", BLUE("Puts Speed Blocks on the board\x85"), BLUE("Needs Mario Party 1\x85"), FALSE },
+    { "\x0B" "Slow Block", BLUE("Puts Slow Blocks on the board\x85"), BLUE("Needs Mario Party 1\x85"), FALSE },
+    { "\x0B" "Warp Block", BLUE("Puts Warp Blocks on the board\x85"), BLUE("Needs Mario Party 1\x85"), FALSE },
+    { "\x0B" "Plus Block", BLUE("Puts Plus Blocks on the board\x85"), BLUE("Needs Mario Party 1\x85"), FALSE },
+    { "\x0B" "Minus Block", BLUE("Puts Minus Blocks on the board\x85"), BLUE("Needs Mario Party 1\x85"), FALSE },
+    { NEW("Item Shop"), BLUE("Puts item shops on the board\x85"), BLUE("This board has its own\x85"), TRUE },
+    { NEW("Battle Spaces"), BLUE("Puts battle spaces on the board\x85"), BLUE("This board has its own\x85"), TRUE },
+    { "\x0B" "Bowser Bomb", BLUE("Lets players win Bowser Bombs\x85"), BLUE("Needs Mario Party 2\x85"), FALSE },
 };
 #define ALL_OPTIONS ((1 << ARRAY_COUNT(options)) - 1)
 
@@ -83,9 +82,7 @@ static const struct {
 #define TEXT_LEFT 36
 #define TEXT_W 208
 #define TEXT_H 0x14
-#define TEXT_IN 2       // the letters from their window's side
-#define LABEL_GAP 8     // from a name to its "Experimental"
-#define LABEL_SCALE 0.7f
+#define TEXT_IN 6       // the letters from their window's side; a line breaks where less than that is left after them
 #define BAR_RIGHT 246   // short of the switches, the chosen one's 36 pixels too
 #define PILL_X 268
 #define LINE_Y 194
@@ -115,14 +112,11 @@ enum { // their pictures, the box's first
     ANIM_END = ANIM_PILLS + 4
 };
 
-static const char label[] = "\x0B\x07\x0F" "Experimental\x16\x19";
-
 static s16 page_group;
 static s16 page_anims[ANIM_END];
 static s16 title_text;
 static s16 tab_texts[TABS];
 static s16 row_texts[ROWS + 1]; // OK's too
-static s16 label_texts[2]; // "Experimental", on a tab's first ones that say it
 static s16 does_text;
 static s32 tab; // the one open
 static s32 state; // combined_mp1_options's
@@ -190,18 +184,7 @@ static void rows_marks(s32 row) {
     }
 }
 
-// "Experimental" after the name in a row.
-static void label_set(s16 window, s32 row, const char* name, s32 alpha) {
-    if (window != -1) {
-        func_8005BA90_main(window, TEXT_LEFT + TEXT_IN + text_width(name) + LABEL_GAP +
-                                       (s32)(text_width(label) * LABEL_SCALE) / 2, row_y(row));
-        text_set(window, (s32)(u32)label);
-        text_alpha(window, alpha);
-    }
-}
-
 static void tab_open(s32 to, s32 row) {
-    s32 labels = 0;
     s32 i;
 
     tab = to;
@@ -221,12 +204,6 @@ static void tab_open(s32 to, s32 row) {
             func_80055458_main(page_group, AT_PILLS + i, alpha);
             sprite_show(page_group, AT_PILLS + i, there);
         }
-        if (there && options[option].experimental && labels < ARRAY_COUNT(label_texts)) {
-            label_set(label_texts[labels++], i, options[option].name, alpha);
-        }
-    }
-    while (labels < ARRAY_COUNT(label_texts)) {
-        text_set(label_texts[labels++], (s32)(u32) "\x0B");
     }
     rows_marks(row);
 }
@@ -299,9 +276,6 @@ static void texts_make(void) {
         row_texts[i] = text_make(TEXT_LEFT + TEXT_W / 2, row_y(i), TEXT_W, TEXT_H, 1.0f, LIST_TEXT_PRIORITY);
     }
     text_set(row_texts[ROW_OK], (s32)(u32)GREEN("OK"));
-    for (i = 0; i < ARRAY_COUNT(label_texts); i++) {
-        label_texts[i] = text_centred(PAGE_X, row_y(i), label, LABEL_SCALE);
-    }
     does_text = text_make(PAGE_X - DOES_W * (1.0f - DOES_SCALE) / 2, DOES_Y, DOES_W, TEXT_H, DOES_SCALE,
                           LIST_TEXT_PRIORITY);
 }
@@ -315,9 +289,6 @@ static void texts_close(void) {
     }
     for (i = 0; i <= ROWS; i++) {
         text_close(row_texts[i]);
-    }
-    for (i = 0; i < ARRAY_COUNT(label_texts); i++) {
-        text_close(label_texts[i]);
     }
     text_close(does_text);
 }
@@ -430,5 +401,6 @@ RECOMP_PATCH s16 func_80107E48_msetup(s16 step) {
         if (page_run() >= 0) {
             return step + 1;
         }
+        D_8011A886_msetup = -1; // Bonus comes back as from the step after it
     }
 }
