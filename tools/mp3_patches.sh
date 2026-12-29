@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The combined program's own MP3 patches (mp3-patches/*.c), in MP3's patches/ for its build only, as combined_*.c,
+# The combined program's own MP3 patches (mp3-patches/*.c, and their headers *.h), in MP3's patches/ for its build only, as combined_*,
 # which its Makefile takes:
 #   tools/mp3_patches.sh in    copy them in, before the combined build (tools/build.sh, tools/build_windows.sh)
 #   tools/mp3_patches.sh out   take them out again, before a plain MP3 build
@@ -16,7 +16,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mp3=lib/mario-party-3-recomp
 changed=0
-for f in mp3-patches/*.c; do
+for f in mp3-patches/*.c mp3-patches/*.h; do
     dest=$mp3/patches/combined_$(basename "$f")
     if [ "$1" = in ]; then
         cmp -s "$f" "$dest" || { cp "$f" "$dest"; changed=1; }

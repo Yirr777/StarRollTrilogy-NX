@@ -1,0 +1,364 @@
+// The model beside the coin bank's shop pages (mp3-patches/records.c), in a box of its own at the sheet's right: what
+// the glove is on, worn by the character it is for, idling and turning around once every three seconds. A colour is on
+// its character; a costume on each of the eight in turn, six seconds each.
+//
+// It is drawn over the sheet, which MP3 has no place for: its sprites come after all of its 3D. So while the box is up
+// the scene has a second camera, over the whole screen as the first, which has only the box and the model, everything
+// else staying the first's; and the hook that draws the front sprites is made one of those drawn between two cameras
+// (func_8001B0B4_main: a hook of kind 1, by the camera before). The scene is put back as it was when the box closes.
+//
+// The box is made of triangles, so that it is as sharp as the window, and writes its depth without a look at what is
+// there: the castle is drawn by then, and the model has only the box behind it.
+
+#include "patches.h"
+#include "functions.us.h"
+#include "game/camera.h"
+#include "game/data.h"
+#include "game/hmfman.h"
+#include "game/process.h"
+#include "game/util.h"
+#include "game/window.h"
+#include "math.h"
+#include "combined_shop_preview.h"
+
+// Whose costume is in MP2's file system at *fs (src/boards.cpp), its data number there, 0 for none; and a colour a
+// character has in the files read until it is taken off again, chr -1 (src/bank.cpp).
+s32 combined_shop_costume(s32 chr, s32 costume, u32* fs);
+void combined_shop_colour(s32 chr, s32 colour);
+__asm__(".globl combined_shop_costume\n combined_shop_costume = 0x8F001014\n"
+        ".globl combined_shop_colour\n combined_shop_colour = 0x8F001018\n");
+// mp3-patches/boards.c's: a file of a guest's file system, unpacked.
+void* guest_file(u32 fs, s32 dir, s32 file);
+// MP3's patches' (its src/game/character_mods.cpp): the place of what stands in for a file of MP3's, 0 for its own.
+u32 mp3_mod_file(u32 dir, u32 file);
+
+void func_80032FC0_main(s16, s32, s32); // a picture animation's mode
+extern s16 D_800C9932_main; // the cameras drawn
+extern s16 D_800D10F2_main; // the front sprites' hook
+
+// A window's state and the row its glove is on.
+#define WINDOW_SIZE 0x27C
+#define WINDOW_STATE 0x20
+#define WINDOW_ROW 0x31
+#define CHOOSING 5
+
+// The characters' models: a row each of the table every scene takes them from, the directory and the high one's file.
+#define CHARACTERS 8
+#define MODEL_ROW(chr) ((const s32*)(0x800A178C + (chr) * 0x18))
+#define MODEL_FLAGS 0x6A9 // as a board makes its players'
+#define MOTION_IDLE 0
+#define FACE_IDLE 0xA4                                    // its eyes, a file of the motions' table too
+#define FACE_NAME(chr) (((char* const*)0x800A06BC)[chr]) // what of the model they go on
+#define LOOP 2
+
+// The second camera, far off so that what is beside its middle is hardly seen from the side. At the model's place a
+// pixel of the 320x240 screen is UNIT of its units.
+#define UNIT 8
+#define FOV 15.0f
+#define DISTANCE 7291.9f // 120 * UNIT / tan(FOV / 2)
+#define BOX_Z -1200
+#define BOX_SCALE ((DISTANCE - BOX_Z) / DISTANCE)
+
+// The box, in the screen's pixels.
+#define BOX_X 268
+#define BOX_Y 112
+#define BOX_W 84
+#define BOX_H 122
+#define RIM 3
+#define CORNER 12
+#define CORNER_POINTS 7
+#define POINTS (1 + 4 * CORNER_POINTS)
+#define FEET 14 // from its lower edge
+#define MODEL_SCALE 5.0f
+
+#define FRAMES 30 // the castle's a second
+#define TURN (360.0f / (3 * FRAMES))
+#define WORN_FOR (6 * FRAMES)
+#define REST 3      // the frames the glove stays on a row before its model is loaded
+#define OPEN_STEPS 6
+
+#define OWN_COLOUR 0xF
+
+static s32 rows[SHOP_PREVIEW_ROWS];
+static s32 rows_count;
+static s16 rows_list = -1;
+static s32 held, closing;
+static s32 up; // the box's process runs
+static s32 opened; // of OPEN_STEPS
+static s16 model = -1, motion = -1;
+static s16 face = -1, eyes = -1;
+static s16 box = -1;
+static u8 sprites_kind;
+static u8 cameras_of[HU3D_MODEL_MAX];
+
+static s32 model_load(s32 item, s32 chr) {
+    const s32* row = MODEL_ROW(chr);
+    const s32 own = row[0] | row[2];
+    void* data;
+    u32 fs = 0;
+    s32 file;
+
+    if ((item & SHOP_PREVIEW_KIND) == SHOP_PREVIEW_COSTUME(0)) {
+        // One who has another's model wears none on a board either (boards.c's player_costume).
+        if (mp3_mod_file(own >> 16, own & 0xFFFF) != 0) {
+            return FALSE;
+        }
+        file = combined_shop_costume(chr, item & 0xF, &fs);
+        if (file == 0) {
+            return FALSE;
+        }
+        data = guest_file(fs, file >> 16, file & 0xFFFF);
+    } else {
+        if ((item & 0xF) != OWN_COLOUR) {
+            combined_shop_colour(chr, item & 0xF);
+        }
+        data = DataRead(own);
+        combined_shop_colour(-1, 0);
+    }
+    if (data == NULL) {
+        return FALSE;
+    }
+    model = Hu3DModelCreate(data, MODEL_FLAGS);
+    func_8001C8A8_main(model, 2);
+    data = DataRead(func_80017BB8_main(chr, MOTION_IDLE));
+    if (data != NULL) {
+        motion = func_8001F1FC_main(data, 8);
+        func_8001F304_main(model, motion);
+        func_8001C814_main(model, -1, LOOP);
+    }
+    // As func_80017790_main, which keeps one a character for the whole scene, the castle's own among them.
+    data = DataRead(func_80017BB8_main(chr, FACE_IDLE));
+    if (data != NULL) {
+        face = HmfAnimCreate(HmfModelData[model].hmf, data, 0, FACE_NAME(chr));
+        if (face >= 0) {
+            func_80032FC0_main(face, 1, 1);
+            eyes = func_80032694_main(HmfModelData[model].hmf, face, 0, FACE_NAME(chr));
+            func_8001C448_main(model);
+        }
+        DataClose(data);
+    }
+    return TRUE;
+}
+
+static void model_end(void) {
+    if (eyes >= 0) {
+        func_80033354_main(eyes);
+        eyes = -1;
+    }
+    if (face >= 0) {
+        func_80033354_main(face);
+        face = -1;
+    }
+    if (model >= 0) {
+        func_8001F304_main(model, -1);
+        func_8001ACDC_main(model);
+        model = -1;
+    }
+    if (motion >= 0) {
+        func_8002D4B8_main(motion);
+        motion = -1;
+    }
+}
+
+// A rounded rectangle about the box's middle, w by h, its colour from the top's to the bottom's.
+static void box_part(Gfx** gfx, Vtx* v, f32 w, f32 h, f32 corner, const u8* top, const u8* bottom) {
+    const f32 grown = opened / (f32)OPEN_STEPS;
+    s32 i, c, side;
+
+    for (i = 0; i < POINTS; i++) {
+        f32 x = 0.0f, y = 0.0f;
+
+        if (i > 0) {
+            f32 angle = ((i - 1) % CORNER_POINTS + (i - 1) / CORNER_POINTS * (CORNER_POINTS - 1)) * 90.0f / (CORNER_POINTS - 1);
+
+            side = (i - 1) / CORNER_POINTS;
+            x = (side == 0 || side == 3 ? 1 : -1) * (w / 2 - corner) + cosdf(angle) * corner;
+            y = (side < 2 ? 1 : -1) * (h / 2 - corner) + sindf(angle) * corner;
+        }
+        v[i].v.ob[0] = (BOX_X - 160 + x * grown) * UNIT * BOX_SCALE;
+        v[i].v.ob[1] = (120 - BOX_Y + y * grown) * UNIT * BOX_SCALE;
+        v[i].v.ob[2] = BOX_Z;
+        v[i].v.flag = 0;
+        v[i].v.tc[0] = v[i].v.tc[1] = 0;
+        for (c = 0; c < 3; c++) {
+            v[i].v.cn[c] = bottom[c] + (top[c] - bottom[c]) * (y / h + 0.5f);
+        }
+        v[i].v.cn[3] = 255;
+    }
+    gSPVertex((*gfx)++, v, POINTS, 0);
+    for (i = 1; i < POINTS; i++) {
+        gSP1Triangle((*gfx)++, 0, i, i + 1 < POINTS ? i + 1 : 1, 0);
+    }
+}
+
+static void box_draw(Gfx** gfx, s32 arg1, s32 arg2) {
+    static const u8 rim[2][3] = { { 150, 232, 120 }, { 70, 170, 60 } };
+    static const u8 inside[2][3] = { { 14, 84, 40 }, { 6, 44, 22 } };
+    static Vtx vertices[3][2][POINTS]; // the frames still to be drawn
+    static s32 frame;
+
+    if (opened == 0) {
+        return;
+    }
+    frame = (frame + 1) % 3;
+    gDPPipeSync((*gfx)++);
+    gDPSetCycleType((*gfx)++, G_CYC_1CYCLE);
+    gDPSetCombineMode((*gfx)++, G_CC_SHADE, G_CC_SHADE);
+    gDPSetRenderMode((*gfx)++, G_RM_OPA_SURF | Z_UPD, G_RM_OPA_SURF2 | Z_UPD);
+    gDPSetDepthSource((*gfx)++, G_ZS_PIXEL);
+    gDPSetAlphaCompare((*gfx)++, G_AC_NONE);
+    gSPTexture((*gfx)++, 0, 0, 0, G_TX_RENDERTILE, G_OFF);
+    gSPClearGeometryMode((*gfx)++, G_LIGHTING | G_FOG | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_CULL_BOTH);
+    gSPSetGeometryMode((*gfx)++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH);
+    box_part(gfx, vertices[frame][0], BOX_W, BOX_H, CORNER, rim[0], rim[1]);
+    box_part(gfx, vertices[frame][1], BOX_W - 2 * RIM, BOX_H - 2 * RIM, CORNER - RIM, inside[0], inside[1]);
+    gDPPipeSync((*gfx)++);
+}
+
+static void scene_take(void) {
+    Vec eye = { 0.0f, 0.0f, DISTANCE };
+    Vec at = { 0.0f, 0.0f, 0.0f };
+    Vec above = { 0.0f, 1.0f, 0.0f };
+    s32 i;
+
+    for (i = 0; i < HU3D_MODEL_MAX; i++) {
+        if (HmfModelData[i].hmf != NULL) {
+            cameras_of[i] = HmfModelData[i].unk01;
+            func_8001C8A8_main(i, 1);
+        }
+    }
+    sprites_kind = HmfModelData[D_800D10F2_main].unk00;
+    HmfModelData[D_800D10F2_main].unk00 = 2;
+    ScissorSet(1, 0.0f, 0.0f, 320.0f, 240.0f);
+    ViewportSet(1, 640.0f, 480.0f, 511.0f, 640.0f, 480.0f, 511.0f);
+    Hu3DCamSetPerspective(1, FOV, 5000.0f, 9500.0f);
+    Hu3DCamSetPositionOrientation(1, &eye, &at, &above);
+    Hu3DCamUpdateMtx(1);
+    box = func_8001AC8C_main(0, box_draw, 0); // of kind 0: behind its camera's models
+    func_8001C8A8_main(box, 2);
+    D_800C9932_main = 2;
+}
+
+static void scene_give_back(void) {
+    s32 i;
+
+    D_800C9932_main = 1;
+    func_8001ACDC_main(box);
+    box = -1;
+    HmfModelData[D_800D10F2_main].unk00 = sprites_kind;
+    for (i = 0; i < HU3D_MODEL_MAX; i++) {
+        if (HmfModelData[i].hmf != NULL && cameras_of[i] != 0) {
+            func_8001C8A8_main(i, cameras_of[i]);
+        }
+        cameras_of[i] = 0;
+    }
+}
+
+static void preview_run(void) {
+    s32 shown = 0, wanted = 0, next = 0;
+    s32 rest = 0, worn = 0, chr = 0;
+    s32 i, turned;
+    f32 angle = 0.0f, scale;
+
+    while (1) {
+        if (closing) {
+            next = 0;
+        } else if (!held && rows_list >= 0) {
+            const u8* window = (const u8*)D_800CC69C_main + rows_list * WINDOW_SIZE;
+
+            if (window[WINDOW_STATE] == CHOOSING) {
+                next = window[WINDOW_ROW] < rows_count ? rows[window[WINDOW_ROW]] : 0;
+            }
+        }
+        rest = next == wanted ? rest + 1 : 0;
+        wanted = next;
+        if (wanted != shown && (wanted == 0 || rest >= REST)) {
+            if (wanted == 0) {
+                if (opened == 0) {
+                    model_end();
+                    shown = 0;
+                }
+            } else {
+                // Another colour of the one who is there: they turn on.
+                turned = (shown & ~0xF) == (wanted & ~0xF) && (wanted & SHOP_PREVIEW_KIND) == SHOP_PREVIEW_COLOUR(0, 0);
+                if (!turned) {
+                    angle = 0.0f;
+                }
+                shown = wanted;
+                worn = 0;
+                chr = (shown & SHOP_PREVIEW_KIND) == SHOP_PREVIEW_COLOUR(0, 0) ? shown >> 4 & 0xF : 0;
+                model_end();
+                for (i = 0; !model_load(shown, chr) && i < CHARACTERS &&
+                     (shown & SHOP_PREVIEW_KIND) == SHOP_PREVIEW_COSTUME(0); i++) {
+                    chr = (chr + 1) % CHARACTERS;
+                }
+            }
+        } else if (shown != 0 && (shown & SHOP_PREVIEW_KIND) == SHOP_PREVIEW_COSTUME(0) && model >= 0 &&
+                   ++worn >= WORN_FOR) {
+            worn = 0;
+            angle = 0.0f;
+            model_end();
+            for (i = 0; i < CHARACTERS; i++) {
+                chr = (chr + 1) % CHARACTERS;
+                if (model_load(shown, chr)) {
+                    break;
+                }
+            }
+        }
+        if (wanted != 0 && model >= 0) {
+            opened += opened < OPEN_STEPS;
+        } else {
+            opened -= opened > 0;
+        }
+        if (closing && opened == 0) {
+            break;
+        }
+        if (model >= 0) {
+            scale = MODEL_SCALE * *(const f32*)&MODEL_ROW(chr)[4] * opened / OPEN_STEPS;
+            Hu3DModelScaleSet(model, scale, scale, scale);
+            Hu3DModelPosSet(model, (BOX_X - 160) * UNIT,
+                (120 - BOX_Y - (BOX_H / 2 - FEET) * opened / (f32)OPEN_STEPS) * UNIT, 0.0f);
+            Hu3DModelRotSet(model, 0.0f, angle, 0.0f);
+            angle += TURN;
+            if (angle >= 360.0f) {
+                angle -= 360.0f;
+            }
+        }
+        HuPrcVSleep();
+    }
+    model_end();
+    scene_give_back();
+    up = FALSE;
+    HuPrcExit();
+}
+
+void shop_preview_open(void) {
+    rows_list = -1;
+    held = closing = FALSE;
+    opened = 0;
+    up = TRUE;
+    scene_take();
+    HuPrcCreate(preview_run, 0x1000, 0x3000, 0);
+}
+
+void shop_preview_close(void) {
+    closing = TRUE;
+    while (up) {
+        HuPrcVSleep();
+    }
+}
+
+void shop_preview_rows(s16 list, const s32* items, s32 count) {
+    s32 i;
+
+    for (i = 0; i < count; i++) {
+        rows[i] = items[i];
+    }
+    rows_count = count;
+    rows_list = list;
+    held = FALSE;
+}
+
+void shop_preview_hold(s32 hold) {
+    held = hold;
+}

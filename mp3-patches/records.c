@@ -19,6 +19,7 @@
 // has them but for the pages.
 
 #include "patches.h"
+#include "combined_shop_preview.h"
 
 #define GAME_MP1 1
 #define GAME_MP2 2
@@ -202,6 +203,19 @@ static void sheet_open(s16 slot) {
     HuAudFXPlay(SOUND_OPEN);
     for (i = 1; i <= SCALE_STEPS; i++) {
         func_8000BE5C_main(slot, cosdf(i * 36.0f) * 0.5f + 0.5f, sindf(i * 9.0f));
+        HuPrcVSleep();
+    }
+}
+
+// The sheet over to another place, and back, for what is shown beside it.
+#define PREVIEW_ROOM 36
+#define SLIDE_STEPS 8
+
+static void sheet_slide(s16 slot, s16 from, s16 to, s16 y) {
+    s32 i;
+
+    for (i = 1; i <= SLIDE_STEPS; i++) {
+        func_8000BBD4_main(slot, from + (s32)((to - from) * sindf(i * 90.0f / SLIDE_STEPS)), y);
         HuPrcVSleep();
     }
 }
@@ -719,6 +733,18 @@ static char* row_add(char* at, const char* name) {
     return text_add(at, "\x0D");
 }
 
+// What the preview beside a page shows for each row of its list (mp3-patches/shop_preview.c).
+static void shop_shows(s16 list, s32 page) {
+    s32 items[SHOP_PREVIEW_ROWS] = { 0 }; // none on the line to the other page
+    s32 i, item;
+
+    for (i = 0; i < SHOP_ROWS; i++) {
+        item = (page & 1) * SHOP_ROWS + i;
+        items[i] = page < SHOP_COLOURS ? SHOP_PREVIEW_COSTUME(item) : SHOP_PREVIEW_COLOUR(shop_chr, item);
+    }
+    shop_preview_rows(list, items, SHOP_PREVIEW_ROWS);
+}
+
 // From `page`, a first one, until B there.
 static void shop_page(s32 page, s16 x, s16 y) {
     static const char* const titles[] = { "\x0B\x05" "Costumes\x08", "\x0B\x05" "Board Outfits\x08",
@@ -778,7 +804,11 @@ static void shop_page(s32 page, s16 x, s16 y) {
         while (func_8005E0C0_main(list) != 0) {
             HuPrcVSleep();
         }
+        if (!banks) {
+            shop_shows(list, page);
+        }
         i = func_8005E1D8_main(list, row, 0);
+        shop_preview_hold(TRUE);
         if (i < 0 && (page & 1) == 0) {
             break;
         }
@@ -815,6 +845,7 @@ static void colours_page(s16 x, s16 y) {
     static const s8 counts[2] = { SHOP_ROWS, CHARACTERS - SHOP_ROWS };
     s16 lines[4];
     s16 value;
+    s32 items[SHOP_PREVIEW_ROWS];
     s32 page = 0;
     s32 row = 0;
     s32 i;
@@ -831,6 +862,7 @@ static void colours_page(s16 x, s16 y) {
             at = colours_rows;
             for (i = 0; i < counts[page]; i++) {
                 at = row_add(at, character_names[order[page][i]]);
+                items[i] = SHOP_PREVIEW_CHARACTER(order[page][i]);
             }
             if (page == 0) {
                 row_add(at, "More Characters\x85\x85\x85");
@@ -839,7 +871,9 @@ static void colours_page(s16 x, s16 y) {
             while (func_8005E0C0_main(lines[3]) != 0) {
                 HuPrcVSleep();
             }
+            shop_preview_rows(lines[3], items, counts[page]);
             i = func_8005E1D8_main(lines[3], row, 0);
+            shop_preview_hold(TRUE);
             if ((i < 0 && page == 0) || (i >= 0 && i < counts[page])) {
                 break;
             }
@@ -988,10 +1022,18 @@ RECOMP_PATCH void func_8010C3E4_option(s32 file, s16 x, s16 y) {
             break;
         }
         if (pressed & (BUTTON_A | BUTTON_Z | BUTTON_START)) {
-            if (pressed & BUTTON_Z) {
-                colours_page(x, y);
+            if (pressed & BUTTON_START) {
+                shop_page(SHOP_BANKS, x, y);
             } else {
-                shop_page(pressed & BUTTON_A ? SHOP_COSTUMES : SHOP_BANKS, x, y);
+                sheet_slide(sheet, x, x - PREVIEW_ROOM, y);
+                shop_preview_open();
+                if (pressed & BUTTON_Z) {
+                    colours_page(x - PREVIEW_ROOM, y);
+                } else {
+                    shop_page(SHOP_COSTUMES, x - PREVIEW_ROOM, y);
+                }
+                shop_preview_close();
+                sheet_slide(sheet, x - PREVIEW_ROOM, x, y);
             }
             castle_tabs(page, y + TABS_Y);
         }

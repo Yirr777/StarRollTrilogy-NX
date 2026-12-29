@@ -2166,6 +2166,19 @@ extern "C" void combined_board_costume(uint8_t* rdram, recomp_context* ctx) {
     ctx->r2 = (gpr)(int32_t)costume_files[chr][2 * costume + (mp_character_models::high() ? 1 : 0)];
 }
 
+// combined_shop_costume(chr, costume, fs): the MP2 data number of the high model of MP3's character chr in a costume of the
+// coin bank's (src/costumes.h's numbers), bought or not, and MP2's file system in *fs, for the shop's preview
+// (mp3-patches/shop_preview.c); 0 where they wear none (bought_costume).
+extern "C" void combined_shop_costume(uint8_t* rdram, recomp_context* ctx) {
+    const int chr = (int)(int32_t)ctx->r4, costume = (int)(int32_t)ctx->r5;
+    const gpr fs = (gpr)(int32_t)ctx->r6;
+    ctx->r2 = 0;
+    if (!combined_boards_costumes() || chr < 0 || chr >= (int)costume_files.size() || costume < 0
+        || 2 * costume + 1 >= (int)costume_files[chr].size() || mp3_character_mods::extras()[chr] >= 0) return;
+    MEM_W(0, fs) = guests[G_MP2].base + guests[G_MP2].mainfs;
+    ctx->r2 = (gpr)(int32_t)costume_files[chr][2 * costume + 1];
+}
+
 // src/board_records.cpp's: a guest board's name in the program's files, by its number, and back.
 const char* combined_board_file_name(int guest) {
     return guest >= 1 && guest <= board_count ? boards[guest - 1].name : nullptr;
