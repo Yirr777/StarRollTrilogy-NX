@@ -302,7 +302,9 @@ into its audio heap (0x802E0000, 512 KiB, a bank using about a third) by those, 
 - sounds: an offset each from the table, then each sound's layers (a byte of their count, its priority, 6 bytes, then
   8 a layer: flags and its script's offset), then the scripts: 0x93 the wave, 0xB5 its sample rate, 0x94 the volume,
   0x9B, 0x90 the note with its pitch in cents (16 bits, signed), 0x91 the note's end, 0x80 the script's. An op with its
-  bit 7 clear is the same op with a delay in ticks after it: `10 <ticks> <pitch> 91` is a note held that long.
+  bit 7 clear is the same op with a delay in ticks after it: `10 <ticks> <pitch> 91` is a note held that long. 0x81
+  does nothing (a wait, with a delay), 0x95 steps the volume, 0x82 goes back a number of times (a count, then a 16-bit
+  offset) and 0x83 jumps (a 32-bit offset), each from its own place. A tick is a 60th of a second.
 
 src/combined.cpp (guest_voices) grows MP2's bank as its ROM is loaded: the waves table again after the ROM's end, with
 MP3's waves added as new ones, one for each line's sound of Waluigi and Daisy (their samples after the ROM too), and the sounds table with a sound for each
@@ -310,6 +312,11 @@ line's or cry's Waluigi and Daisy that plays it at MP3's rate and pitch, and at 
 quiet for MP2, after MP2's own sounds (none of MP2's numbers moves). MP2 loads the bank
 anew each time it leaves its title and menus (func_80079DB4), so the sounds a stand-in's lines play (a line's sound of
 its slot, and its slot's character's cries) are pointed at those while one plays, at each of MP2's frames, and put back as the minigame ends.
+
+A script says how a sound ends, too, and its wave may be much longer: Daisy's cry (0x28E) is 2.04 s of samples, which
+its script plays at full volume for 20 ticks, fades 4 steps every 2 ticks to nothing and ends after 82, 1.4 s. So
+each of the sounds has MP3's ending after its note, to the script's end (`read_ending`, a jump followed): played to
+the samples' end, Daisy's cry ran on well after MP3's was over (#674). MP2's own cries (0x111) end the same way.
 
 MP2 plays its lines louder than MP3 its own. A script's volume counts as its square, so a line's loudness is its wave's
 (its loudest 0.3 s) + 40 log10(volume / 127) dB: the winner's cheer (0x103) is -10.9 dB on average over MP2's six
@@ -661,8 +668,13 @@ as the sound system's start gives up at the first block that does not fit, and M
 (`Table::room`; an array that would take more is left out, with a line in the log). While a stand-in plays, MP1's frames write its IDs in the FX table
 in the audio heap, all its lines' when the main table is loaded and the cheer's when the title's is, where they are still MP1's
 own. Each ID becomes a plain sound, not a script: MP3's wave at the rate that gives MP3's rate and pitch in one, as an
-entry has no pitch (12500 Hz for a voice line). A sound of the body has MP3's volume where MP1's is a script, which has
-none in its entry. The minigame's end puts MP1's entries back.
+entry has no pitch (12500 Hz for a voice line). A sound of the body has MP3's volume where MP1's is a script, which
+has none in its entry. MP3's ending (MP2's voices above) becomes the sound's volume envelope: its decay time lasts to
+where the script begins its fade or ends the note, and its release time is three times the fade's length. (libaudio's
+release falls evenly in dB, 90 of them by its end, and a script's volume counts as its square: at three times the
+length the two are within 3 dB for three quarters of the fade, and the release is 30 dB down when MP3's is silent.) An
+envelope's times are in microseconds at MP1's 32000 Hz output, and libaudio divides them by the rate the sound plays
+at over that, so each is written multiplied by it. The minigame's end puts MP1's entries back.
 
 A test of the body's sounds, in MP2: `COMBINED_CHARACTERS=6712` (Waluigi in Mario's slot, Daisy in Yoshi's) and the
 survey with the event `0x4D500215`, a 1 vs 3 (Shock, Drop or Roll), and the jump button. The ratio a sound plays at is
