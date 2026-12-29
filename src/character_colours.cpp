@@ -1,4 +1,4 @@
-// The other seven characters in the colours the coin bank sells (docs/decisions.md, 109), as src/yoshi.cpp does Yoshi:
+// The other seven characters in the colours the coin bank sells (docs/decisions.md, 111), as src/yoshi.cpp does Yoshi:
 // every file the three games unpack is handed to combined_character_file by their patches (mp1-patches/character_colours.c and its
 // fellows), and what is a character's in it is recoloured where it lies, before the game has seen it. Only colours
 // change, never a size, a name or an attribute.

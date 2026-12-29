@@ -1,1 +1,0 @@
-- **Outfits show in the party's setup too.** The characters on the star, while you answer the questions before a party, wear the outfit you chose for them. They had their usual clothes on until the board. Reported by EmotionalDaisy ([#681](https://github.com/n64hub/mario-party-trinity-recomp/issues/681)).
