@@ -503,7 +503,8 @@ sound driver's ROM read (`mp3-patches/end_music.c`; The party's end, below).
 - **An MP1 board's item shops** (decision 25), while the party's Item Shop option is on (`MP1_ITEM_SHOP`, 0x40): MP3's
   shops, two on DK's Jungle Adventure, Wario's Battle Canyon and Luigi's Engine Room and one on the others, at
   `mp1_shops`' places (`src/boards.cpp`): each a space of the board's with no event of its own, where a player passes
-  the shop, and the place behind it where the shop stands (beside or before it the open house covers its keeper). The board's file has no space there, so `MBMasuCreate` makes
+  the shop, and the place behind it where the shop stands (beside or before it the open house covers its keeper), over 64 of the
+  board's units from each star's Toad, as the open house reaches about that far to each side (#759). The board's file has no space there, so `MBMasuCreate` makes
   one past the board's own (`guest_shops_set`), and the board has shops (`shops`, `shopMasu`) only with the option on:
   its SHOP events are left out without it, and the Cellular Shopper out of its prizes. A Koopa's house, shut, stands at
   each at half its size (`mp1_shop_houses`, trace 121: the shops, whether each house was made), and the Board view marks it

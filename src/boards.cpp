@@ -253,7 +253,8 @@ namespace {
     // as no MP1 board has one: two on the three boards with the most spaces, one on the others. Each is passed at a
     // space with no event of its own, on a way most laps take, and stands at a flat place of the board's picture
     // behind it (a smaller z), as beside or before it the open house would cover its keeper: x, y and z in the units of
-    // the board's file, as its spaces' are.
+    // the board's file, as its spaces' are. The open house reaches about 64 to each side, so it stands further than that
+    // from each place a star's Toad can stand: DK's first was 15 from one, who stood inside it (#759).
     struct Mp1Shop {
         int16_t space; // -1 none
         float x, y, z;
@@ -262,7 +263,7 @@ namespace {
         const char* name;
         Mp1Shop shops[2];
     } mp1_shops[] = {
-        { "mp1-dk-jungle-adventure", { { 120, 103, 0, 176 }, { 44, -197, 0, -232 } } },
+        { "mp1-dk-jungle-adventure", { { 19, 160, 0, 180 }, { 44, -197, 0, -232 } } },
         { "mp1-peachs-birthday-cake", { { 20, -151, 0, 116 }, { -1 } } },
         { "mp1-yoshis-tropical-island", { { 10, -184, 0, -224 }, { -1 } } },
         { "mp1-warios-battle-canyon", { { 55, -198, 0, 17 }, { 11, -246, 0, -334 } } },
