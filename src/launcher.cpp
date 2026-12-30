@@ -344,6 +344,8 @@ namespace combined_roms {
             printf("[trilogy] %s: %s %s\n", infos[game].display_name, file_name(entry.path()).c_str(),
                 stored ? "taken" : "could not be kept");
         }
+        // select_rom only stores MP3's ROM: this marks it valid, as Load ROM does, so the autoboot that follows starts it.
+        recomp::check_all_stored_roms();
         const bool all = stored_valid(MP3) && stored_valid(MP2) && stored_valid(MP1);
         printf("[trilogy] ROMs: %s\n", all ? "all three in" : "some missing, the launcher says which");
         return all;
