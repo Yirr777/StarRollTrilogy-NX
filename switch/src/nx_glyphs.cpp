@@ -38,6 +38,8 @@
 uint8_t *nx_game_rdram();          // nx_language.cpp
 std::string nx_prompts_wanted();   // nx_textures.cpp: "switch", "gamecube" or "" (the game's own)
 void nx_language_on_init(uint8_t *rdram, recomp_context *ctx); // nx_language.cpp
+void nx_images_add(std::vector<uint8_t>& rom);                   // nx_images.cpp
+void nx_images_poll(uint8_t *ram, const std::string& want);      // nx_images.cpp
 
 namespace {
     constexpr int GlyphW = 10, GlyphH = 12, GlyphBytes = GlyphW * GlyphH;
@@ -126,6 +128,8 @@ namespace {
     struct Font {
         uint32_t file = 0;
         uint32_t header[3] = {};
+        uint32_t glyphs_at = 0;     // where glyph slot 0 would start in the file (slots 1-12 are the buttons)
+        bool has_letters = true;    // a font; the sprite of the buttons (SpriteFile) has none
         uint32_t colors = 0;
         uint8_t original[Slots * GlyphBytes] = {};
         uint8_t palette_bytes[MaxColors * 2] = {};
@@ -134,6 +138,10 @@ namespace {
         uint32_t ram_at = 0;  // the font's RAM address (0x80xxxxxx), 0 while not found
     };
     constexpr uint32_t FontFiles[] = { 43, 44 };
+    // The messages draw their buttons from this file, not from the fonts: a sprite of 12 frames of 10x12 pixels, 8 bits
+    // a pixel (the 12 button glyphs, in the fonts' slot order), at 0x14C, over a palette of the fonts' first 69 colours
+    // at 0x6EC. Its header: the frames' table at 0x20, the animation at 0xB0, the pixels at 0x14C, the palette at 0x6EC.
+    constexpr uint32_t SpriteFile = 52, SpritePixels = 0x14C, SpritePalette = 0x6EC;
     std::vector<Font> fonts;
 
     constexpr uint32_t WidthTable = 0x800A2194, WidthTableRom = 0xA2D94, Widths = 0x100;
@@ -295,6 +303,7 @@ void nx_game_on_init(uint8_t *rdram, recomp_context *ctx) {
         f.file = file_no;
         for (int i = 0; i < 3; i++)
             f.header[i] = be32(font, 4 * i);
+        f.glyphs_at = f.header[1];
         f.colors = (f.header[1] - f.header[0]) / 2;
         std::memcpy(f.original, font.data() + f.header[1] + FirstSlot * GlyphBytes, Slots * GlyphBytes);
         std::memcpy(f.palette_bytes, font.data() + PaletteAt, f.colors * 2);
@@ -306,6 +315,29 @@ void nx_game_on_init(uint8_t *rdram, recomp_context *ctx) {
     if (found.size() != std::size(FontFiles)) {
         printf("[nx] button glyphs: the fonts are not where Mario Party 3 (USA) has them\n");
         return;
+    }
+    if (dir + 4 + 4 * (SpriteFile + 1) <= rom.size() && be32(rom, dir) > SpriteFile) {
+        const size_t entry = dir + 4 + 4 * SpriteFile;
+        const uint32_t file = dir + be32(rom, entry);
+        std::vector<uint8_t> sprite = file + 8 <= rom.size() ? unpack_file(rom.subspan(file)) : std::vector<uint8_t>{};
+        if (sprite.size() > SpritePalette && be32(sprite, 0) == 0x20 && be32(sprite, 8) == SpritePixels
+            && be32(sprite, 12) == SpritePalette && SpritePixels + Slots * GlyphBytes == SpritePalette
+            && (sprite.size() - SpritePalette) / 2 <= MaxColors) {
+            Font f;
+            f.file = SpriteFile;
+            for (int i = 0; i < 3; i++)
+                f.header[i] = be32(sprite, 4 * i);
+            f.glyphs_at = SpritePixels - FirstSlot * GlyphBytes;
+            f.has_letters = false;
+            f.colors = (uint32_t)(sprite.size() - SpritePalette) / 2;
+            std::memcpy(f.original, sprite.data() + SpritePixels, Slots * GlyphBytes);
+            std::memcpy(f.palette_bytes, sprite.data() + SpritePalette, f.colors * 2);
+            found.push_back(std::move(f));
+            datas.push_back(std::move(sprite));
+            entries.push_back(entry);
+        } else {
+            printf("[nx] button glyphs: the messages' button sprite is not where Mario Party 3 (USA) has it\n");
+        }
     }
     // The copies: each one's file header (size, not packed) and the font, from the next 64 KiB past the ROM's end.
     size_t at = (rom.size() + 0xFFFF) & ~(size_t)0xFFFF, end = at;
@@ -325,6 +357,7 @@ void nx_game_on_init(uint8_t *rdram, recomp_context *ctx) {
     }
     if (WidthTableRom + Widths <= rom.size())
         std::memcpy(us_widths, rom.data() + WidthTableRom, Widths);
+    nx_images_add(out);
     recomp::set_rom_contents(std::move(out));
     fonts = std::move(found);
 }
@@ -352,19 +385,24 @@ void nx_glyphs_poll() {
     if (fonts.empty())
         return;
     const std::string want = nx_prompts_wanted();
+    nx_images_poll(ram, want);
     bool ram_new = false;
-    bool none_in_ram = true;
+    // The game holds one font at a time, and the buttons' sprite beside it: each is looked for, once a second, while
+    // the RAM holds none of its kind.
+    bool no_font = true, no_sprite = true;
     for (Font& f : fonts) {
         if (f.ram_at != 0 && !header_at(ram, f.ram_at, f))
             f.ram_at = 0; // freed: the next one comes from the ROM, already with the wanted glyphs
         if (f.ram_at != 0)
-            none_in_ram = false;
+            (f.has_letters ? no_font : no_sprite) = false;
     }
-    if (none_in_ram) {
+    if (no_font || no_sprite) {
         const u64 now = armGetSystemTick();
         if (armTicksToNs(now - last_look) >= 1000000000ull) {
             last_look = now;
             for (Font& f : fonts) {
+                if (!(f.has_letters ? no_font : no_sprite))
+                    continue;
                 f.ram_at = find_font(ram, f);
                 if (f.ram_at != 0) {
                     ram_new = true;
@@ -377,6 +415,8 @@ void nx_glyphs_poll() {
     uint8_t *rom_bytes = const_cast<uint8_t *>(rom.data());
     if (eu_letters.size() == LettersSize && (ram_new || (int)want_european != applied_european)) {
         for (Font& f : fonts) {
+            if (!f.has_letters)
+                continue;
             const std::vector<uint8_t>& src = want_european ? eu_letters : f.us_letters;
             if (f.rom_font + f.header[2] + src.size() <= rom.size())
                 std::memcpy(rom_bytes + f.rom_font + f.header[2], src.data(), src.size());
@@ -396,11 +436,11 @@ void nx_glyphs_poll() {
     for (Font& f : fonts) {
         uint8_t glyphs[Slots * GlyphBytes];
         build_set(f, want, glyphs);
-        const size_t rom_glyphs = f.rom_font + f.header[1] + FirstSlot * GlyphBytes;
+        const size_t rom_glyphs = f.rom_font + f.glyphs_at + FirstSlot * GlyphBytes;
         if (rom_glyphs + sizeof(glyphs) <= rom.size())
             std::memcpy(rom_bytes + rom_glyphs, glyphs, sizeof(glyphs));
         if (f.ram_at != 0) {
-            const uint32_t at = f.ram_at + f.header[1] + FirstSlot * GlyphBytes;
+            const uint32_t at = f.ram_at + f.glyphs_at + FirstSlot * GlyphBytes;
             for (size_t i = 0; i < sizeof(glyphs); i++)
                 set_byte(ram, at + i, glyphs[i]);
         }

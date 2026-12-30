@@ -37,5 +37,10 @@ N64ModernRuntime and the recompilation it follows are.
 
 The fonts in `assets/` (Chiaro, Noto Emoji, PromptFont) come with RecompFrontend and keep their own licenses.
 
+The controller pictures in the button prompts are based on "Switch Button Icons and Controls" and "GameCube Button
+Icons and Controls" by Zacksly (https://zacksly.itch.io), licensed under CC BY 3.0
+(https://creativecommons.org/licenses/by/3.0/). Modified: logos and printed text removed, the GameCube A button
+recoloured, scaled down.
+
 Mario Party is a trademark of Nintendo. This project is not affiliated with or endorsed by Nintendo and contains no
 game data: you must supply your own copy of the game.

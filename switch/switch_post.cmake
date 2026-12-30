@@ -33,6 +33,7 @@ target_sources(${NX_TARGET} PRIVATE
     ${NX_LAYER_DIR}/src/nx_update.cpp
     ${NX_LAYER_DIR}/src/nx_fps.cpp
     ${NX_LAYER_DIR}/src/nx_glyphs.cpp
+    ${NX_LAYER_DIR}/src/nx_images.cpp
 )
 set_source_files_properties(${NX_LAYER_DIR}/src/nx_platform.cpp ${NX_LAYER_DIR}/src/nx_textures.cpp ${NX_LAYER_DIR}/src/nx_language.cpp
     ${NX_LAYER_DIR}/src/nx_update.cpp PROPERTIES

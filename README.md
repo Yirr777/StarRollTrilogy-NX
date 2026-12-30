@@ -293,6 +293,11 @@ Thanks to [clintosfan](https://github.com/clintosfan), who has played it build a
 its boards and minigames, and sent fixes for some of it, and to [Fridolin86](https://github.com/Fridolin86), who works
 on it too.
 
+The controller pictures in the button prompts (`switch/src/nx_controllers.h`) are based on "Switch Button Icons and
+Controls" and "GameCube Button Icons and Controls" by [Zacksly](https://zacksly.itch.io), licensed under
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). They were modified: logos and printed text removed, the
+GameCube A button recoloured, scaled down.
+
 ## License
 
 GPL-3.0 (`LICENSE`), as the three recomps it is built from.
